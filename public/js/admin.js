@@ -1,0 +1,811 @@
+/**
+ * Panel de administración de Star Bites.
+ *
+ * La clase AdminApp gestiona las vistas (pestañas), las tablas y los
+ * formularios. Toda la comunicación se hace con la API mediante fetch
+ */
+class AdminApp {
+    constructor(config) {
+        this.api = new Api(config.url);
+        this.almacen = new Almacen();
+        this.vista = 'resumen';
+        this.datos = {
+            productos: [],
+            categorias: [],
+            ingredientes: [],
+            ofertas: [],
+            pedidos: [],
+            usuarios: []
+        };
+        this.usuariosTodos = [];
+        this.pedidoDetalleActual = 0;
+
+        this.estadosPedido = ['pendiente', 'confirmado', 'preparando', 'enviado', 'entregado', 'cancelado'];
+        this.estadosPago = ['pendiente', 'pagado', 'fallido', 'reembolsado'];
+    }
+
+    async iniciar() {
+        this.enlazarEventos();
+
+        try {
+            await this.cargarCategorias();
+            const vistasValidas = ['resumen', 'productos', 'categorias', 'ingredientes', 'ofertas', 'pedidos', 'usuarios'];
+            const vistaGuardada = this.almacen.leer('vista', 'resumen');
+            await this.activarVista(vistasValidas.includes(vistaGuardada) ? vistaGuardada : 'resumen');
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    enlazarEventos() {
+        document.querySelectorAll('.admin-tab').forEach((boton) => {
+            boton.addEventListener('click', () => this.activarVista(boton.dataset.vista));
+        });
+
+        document.querySelectorAll('[data-nuevo]').forEach((boton) => {
+            boton.addEventListener('click', () => this.abrirFormulario(boton.dataset.nuevo));
+        });
+
+        document.querySelectorAll('[data-cancelar]').forEach((boton) => {
+            boton.addEventListener('click', () => {
+                if (boton.dataset.cancelar === 'pedido') {
+                    document.getElementById('panel-pedido-detalle').hidden = true;
+                } else {
+                    this.cerrarFormulario(boton.dataset.cancelar);
+                }
+            });
+        });
+
+        ['producto', 'categoria', 'ingrediente', 'oferta'].forEach((tipo) => {
+            const formulario = document.getElementById('form-' + tipo);
+
+            if (formulario) {
+                formulario.addEventListener('submit', (evento) => {
+                    evento.preventDefault();
+                    this.guardar(tipo, formulario);
+                });
+            }
+        });
+
+        const filtros = {
+            'filtro-productos': () => this.cargarProductos(),
+            'filtro-ingredientes': () => this.cargarIngredientes(),
+            'filtro-ofertas': () => this.cargarOfertas(),
+            'filtro-pedidos': () => this.cargarPedidos(),
+            'filtro-usuarios': () => this.cargarUsuarios()
+        };
+
+        Object.entries(filtros).forEach(([id, cargar]) => {
+            const formulario = document.getElementById(id);
+
+            if (formulario) {
+                formulario.addEventListener('submit', (evento) => {
+                    evento.preventDefault();
+                    cargar();
+                });
+            }
+        });
+
+        document.addEventListener('click', (evento) => {
+            const editar = evento.target.closest('[data-editar]');
+            const eliminar = evento.target.closest('[data-eliminar]');
+            const detalle = evento.target.closest('[data-detalle-pedido]');
+            const guardarPedido = evento.target.closest('[data-guardar-pedido]');
+            const guardarUsuario = evento.target.closest('[data-guardar-usuario]');
+            const eliminarLinea = evento.target.closest('[data-eliminar-linea]');
+
+            if (editar) {
+                this.editar(editar.dataset.editar, Number(editar.dataset.id));
+            }
+
+            if (eliminar) {
+                this.eliminar(eliminar.dataset.eliminar, Number(eliminar.dataset.id));
+            }
+
+            if (detalle) {
+                this.verDetallePedido(Number(detalle.dataset.detallePedido));
+            }
+
+            if (guardarPedido) {
+                this.guardarPedido(Number(guardarPedido.dataset.guardarPedido));
+            }
+
+            if (guardarUsuario) {
+                this.guardarUsuario(Number(guardarUsuario.dataset.guardarUsuario));
+            }
+
+            if (eliminarLinea) {
+                this.eliminarLineaPedido(Number(eliminarLinea.dataset.eliminarLinea));
+            }
+        });
+    }
+
+    async activarVista(vista) {
+        this.vista = vista;
+        this.almacen.guardar('vista', vista);
+
+        document.querySelectorAll('.admin-vista').forEach((seccion) => {
+            seccion.hidden = seccion.id !== 'vista-' + vista;
+        });
+
+        document.querySelectorAll('.admin-tab').forEach((boton) => {
+            boton.classList.toggle('activo', boton.dataset.vista === vista);
+        });
+
+        try {
+            if (vista === 'resumen') {
+                await this.cargarResumen();
+            } else if (vista === 'productos') {
+                await this.cargarProductos();
+            } else if (vista === 'categorias') {
+                await this.cargarCategoriasTabla();
+            } else if (vista === 'ingredientes') {
+                await this.cargarIngredientes();
+            } else if (vista === 'ofertas') {
+                await this.cargarOfertas();
+            } else if (vista === 'pedidos') {
+                await this.cargarPedidos();
+            } else if (vista === 'usuarios') {
+                await this.cargarUsuarios();
+            }
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    async recargarVista() {
+        await this.activarVista(this.vista);
+    }
+
+    // ---------------------------------------------------------------
+    // Categorías y selects
+    // ---------------------------------------------------------------
+
+    async cargarCategorias() {
+        this.datos.categorias = await this.api.get('categorias');
+
+        const filtro = document.getElementById('filtro-producto-categoria');
+        const producto = document.getElementById('producto-categoria');
+        const oferta = document.getElementById('oferta-categoria');
+
+        if (filtro) {
+            this.rellenarSelect(filtro, this.datos.categorias, true);
+        }
+
+        if (producto) {
+            this.rellenarSelect(producto, this.datos.categorias, false);
+        }
+
+        if (oferta) {
+            this.rellenarSelect(oferta, this.datos.categorias, true);
+        }
+    }
+
+    rellenarSelect(select, elementos, incluirVacio) {
+        const valorActual = select.value;
+        select.innerHTML = '';
+
+        if (incluirVacio) {
+            const opcion = document.createElement('option');
+            opcion.value = '';
+            opcion.textContent = 'Todas';
+            select.appendChild(opcion);
+        }
+
+        elementos.forEach((elemento) => {
+            const opcion = document.createElement('option');
+            opcion.value = elemento.id;
+            opcion.textContent = elemento.nombre;
+            select.appendChild(opcion);
+        });
+
+        if (valorActual !== '') {
+            select.value = valorActual;
+        }
+    }
+
+    nombreCategoria(id) {
+        const categoria = this.datos.categorias.find((item) => Number(item.id) === Number(id));
+        return categoria ? categoria.nombre : '—';
+    }
+
+    nombreUsuario(id) {
+        const usuario = this.usuariosTodos.find((item) => Number(item.id) === Number(id));
+        return usuario ? (usuario.nombre + ' ' + (usuario.apellidos || '')).trim() : 'Usuario #' + id;
+    }
+
+    // ---------------------------------------------------------------
+    // Resumen
+    // ---------------------------------------------------------------
+
+    async cargarResumen() {
+        const resumen = await this.api.get('resumen');
+
+        this.texto('kpi-productos', resumen.productos);
+        this.texto('kpi-pedidos', resumen.pedidos);
+        this.texto('kpi-usuarios', resumen.usuarios);
+        this.texto('kpi-ventas', this.formatearPrecio(resumen.ventas));
+        this.texto('kpi-ofertas', resumen.ofertas);
+        this.texto('kpi-pendientes', resumen.pendientes);
+    }
+
+    // ---------------------------------------------------------------
+    // Productos
+    // ---------------------------------------------------------------
+
+    async cargarProductos() {
+        const filtros = this.leerFiltros('filtro-productos');
+        this.datos.productos = await this.api.get('productos', filtros);
+        this.renderProductos();
+    }
+
+    renderProductos() {
+        const cuerpo = document.getElementById('tabla-productos');
+
+        if (this.datos.productos.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="8" class="text-secondary">No hay productos con esos filtros.</td></tr>';
+            return;
+        }
+
+        cuerpo.innerHTML = this.datos.productos.map((producto) => `
+            <tr>
+                <td>${producto.id}</td>
+                <td>${this.escapar(producto.nombre)}</td>
+                <td>${this.escapar(this.nombreCategoria(producto.categoria_id))}</td>
+                <td>${this.formatearPrecio(producto.precio)}</td>
+                <td>${producto.iva_porcentaje}%</td>
+                <td>${producto.activo ? 'Sí' : 'No'}</td>
+                <td>${producto.destacado ? 'Sí' : 'No'}</td>
+                <td class="acciones">
+                    <button type="button" class="boton-mini" data-editar="producto" data-id="${producto.id}">Editar</button>
+                    <button type="button" class="boton-mini boton-mini--peligro" data-eliminar="producto" data-id="${producto.id}">Desactivar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // ---------------------------------------------------------------
+    // Categorías
+    // ---------------------------------------------------------------
+
+    async cargarCategoriasTabla() {
+        await this.cargarCategorias();
+        this.renderCategorias();
+    }
+
+    renderCategorias() {
+        const cuerpo = document.getElementById('tabla-categorias');
+
+        if (this.datos.categorias.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="6" class="text-secondary">No hay categorías.</td></tr>';
+            return;
+        }
+
+        cuerpo.innerHTML = this.datos.categorias.map((categoria) => `
+            <tr>
+                <td>${categoria.id}</td>
+                <td>${this.escapar(categoria.nombre)}</td>
+                <td>${this.escapar(categoria.descripcion || '—')}</td>
+                <td>${categoria.orden}</td>
+                <td>${categoria.activa ? 'Sí' : 'No'}</td>
+                <td class="acciones">
+                    <button type="button" class="boton-mini" data-editar="categoria" data-id="${categoria.id}">Editar</button>
+                    <button type="button" class="boton-mini boton-mini--peligro" data-eliminar="categoria" data-id="${categoria.id}">Desactivar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // ---------------------------------------------------------------
+    // Ingredientes
+    // ---------------------------------------------------------------
+
+    async cargarIngredientes() {
+        const filtros = this.leerFiltros('filtro-ingredientes');
+        this.datos.ingredientes = await this.api.get('ingredientes', filtros);
+        this.renderIngredientes();
+    }
+
+    renderIngredientes() {
+        const cuerpo = document.getElementById('tabla-ingredientes');
+
+        if (this.datos.ingredientes.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="5" class="text-secondary">No hay ingredientes con esos filtros.</td></tr>';
+            return;
+        }
+
+        cuerpo.innerHTML = this.datos.ingredientes.map((ingrediente) => `
+            <tr>
+                <td>${ingrediente.id}</td>
+                <td>${this.escapar(ingrediente.nombre)}</td>
+                <td>${this.formatearPrecio(ingrediente.precio_extra)}</td>
+                <td>${ingrediente.activo ? 'Sí' : 'No'}</td>
+                <td class="acciones">
+                    <button type="button" class="boton-mini" data-editar="ingrediente" data-id="${ingrediente.id}">Editar</button>
+                    <button type="button" class="boton-mini boton-mini--peligro" data-eliminar="ingrediente" data-id="${ingrediente.id}">Desactivar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // ---------------------------------------------------------------
+    // Ofertas
+    // ---------------------------------------------------------------
+
+    async cargarOfertas() {
+        const filtros = this.leerFiltros('filtro-ofertas');
+        this.datos.ofertas = await this.api.get('ofertas', filtros);
+        this.renderOfertas();
+    }
+
+    renderOfertas() {
+        const cuerpo = document.getElementById('tabla-ofertas');
+
+        if (this.datos.ofertas.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="8" class="text-secondary">No hay ofertas con esos filtros.</td></tr>';
+            return;
+        }
+
+        cuerpo.innerHTML = this.datos.ofertas.map((oferta) => `
+            <tr>
+                <td>${oferta.id}</td>
+                <td>${this.escapar(oferta.nombre)}</td>
+                <td>${this.escapar(oferta.tipo)}</td>
+                <td>${this.escapar(oferta.ambito)}</td>
+                <td>${oferta.valor !== null ? oferta.valor : '—'}</td>
+                <td>${this.escapar(oferta.codigo || '—')}</td>
+                <td>${oferta.activa ? 'Sí' : 'No'}</td>
+                <td class="acciones">
+                    <button type="button" class="boton-mini" data-editar="oferta" data-id="${oferta.id}">Editar</button>
+                    <button type="button" class="boton-mini boton-mini--peligro" data-eliminar="oferta" data-id="${oferta.id}">Desactivar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // ---------------------------------------------------------------
+    // Pedidos
+    // ---------------------------------------------------------------
+
+    async cargarPedidos() {
+        await this.cargarUsuariosTodos();
+        const filtros = this.leerFiltros('filtro-pedidos');
+        this.datos.pedidos = await this.api.get('pedidos', filtros);
+        this.renderPedidos();
+    }
+
+    renderPedidos() {
+        const cuerpo = document.getElementById('tabla-pedidos');
+
+        if (this.datos.pedidos.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="7" class="text-secondary">No hay pedidos con esos filtros.</td></tr>';
+            return;
+        }
+
+        cuerpo.innerHTML = this.datos.pedidos.map((pedido) => `
+            <tr data-id="${pedido.id}">
+                <td>#${pedido.id}</td>
+                <td>${this.formatearFecha(pedido.fecha_pedido)}</td>
+                <td>${this.escapar(this.nombreUsuario(pedido.usuario_id))}</td>
+                <td>
+                    <select data-campo="estado" aria-label="Estado del pedido ${pedido.id}">
+                        ${this.opciones(this.estadosPedido, pedido.estado)}
+                    </select>
+                </td>
+                <td>
+                    <select data-campo="estado_pago" aria-label="Estado del pago ${pedido.id}">
+                        ${this.opciones(this.estadosPago, pedido.estado_pago)}
+                    </select>
+                </td>
+                <td>${this.formatearPrecio(pedido.total)}</td>
+                <td class="acciones">
+                    <button type="button" class="boton-mini" data-guardar-pedido="${pedido.id}">Guardar</button>
+                    <button type="button" class="boton-mini" data-detalle-pedido="${pedido.id}">Detalle</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async guardarPedido(id) {
+        const fila = document.querySelector('#tabla-pedidos tr[data-id="' + id + '"]');
+
+        if (!fila) {
+            return;
+        }
+
+        const estado = fila.querySelector('[data-campo="estado"]').value;
+        const estadoPago = fila.querySelector('[data-campo="estado_pago"]').value;
+
+        try {
+            await this.api.put('pedidos', { estado, estado_pago: estadoPago }, { id });
+            this.avisar('Pedido #' + id + ' actualizado.');
+            await this.cargarPedidos();
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    async verDetallePedido(id) {
+        this.pedidoDetalleActual = id;
+
+        try {
+            const lineas = await this.api.get('pedidoDetalle', { pedido_id: id });
+            const contenedor = document.getElementById('detalle-pedido-contenido');
+            const titulo = document.getElementById('titulo-detalle-pedido');
+
+            titulo.textContent = 'Detalle del pedido #' + id;
+
+            if (lineas.length === 0) {
+                contenedor.innerHTML = '<p class="text-secondary mb-0">Este pedido no tiene líneas.</p>';
+            } else {
+                contenedor.innerHTML = lineas.map((linea) => `
+                    <div class="pedido-linea">
+                        <div>
+                            <strong class="text-white">${linea.cantidad} × ${this.escapar(linea.nombre_producto)}</strong>
+                            <div class="text-secondary small">
+                                ${this.formatearPrecio(linea.precio_unitario)} / unidad · IVA ${linea.iva_porcentaje}%
+                            </div>
+                            ${this.renderMods(linea.mods)}
+                        </div>
+                        <div class="text-end">
+                            <span class="text-white">${this.formatearPrecio(linea.subtotal)}</span>
+                            <div class="mt-1">
+                                <button type="button" class="boton-mini boton-mini--peligro"
+                                        data-eliminar-linea="${linea.id}">Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('panel-pedido-detalle').hidden = false;
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    renderMods(mods) {
+        if (!mods || mods.length === 0) {
+            return '';
+        }
+
+        return '<ul class="pedido-mods">' + mods.map((mod) => {
+            const clase = mod.accion === 'quitado' ? 'quitado' : (mod.accion === 'añadido' ? 'anadido' : '');
+            const prefijo = mod.accion === 'quitado' ? 'Sin ' : (mod.accion === 'añadido' ? '+ ' : '');
+            return '<li class="' + clase + '">' + prefijo + this.escapar(mod.nombre_ingrediente) + '</li>';
+        }).join('') + '</ul>';
+    }
+
+    async eliminarLineaPedido(idLinea) {
+        if (!window.confirm('¿Quitar esta línea del pedido y recalcular los totales?')) {
+            return;
+        }
+
+        try {
+            const resultado = await this.api.borrar('pedidoDetalle', { id: idLinea });
+            this.avisar('Línea eliminada. Nuevo total: ' + this.formatearPrecio(resultado.totales.total));
+            await this.verDetallePedido(this.pedidoDetalleActual);
+            await this.cargarPedidos();
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Usuarios
+    // ---------------------------------------------------------------
+
+    async cargarUsuariosTodos() {
+        if (this.usuariosTodos.length === 0) {
+            this.usuariosTodos = await this.api.get('usuarios');
+        }
+    }
+
+    async cargarUsuarios() {
+        const filtros = this.leerFiltros('filtro-usuarios');
+        this.datos.usuarios = await this.api.get('usuarios', filtros);
+        await this.cargarUsuariosTodos();
+        this.renderUsuarios();
+    }
+
+    renderUsuarios() {
+        const cuerpo = document.getElementById('tabla-usuarios');
+
+        if (this.datos.usuarios.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="7" class="text-secondary">No hay usuarios con esos filtros.</td></tr>';
+            return;
+        }
+
+        cuerpo.innerHTML = this.datos.usuarios.map((usuario) => `
+            <tr data-id="${usuario.id}">
+                <td>${usuario.id}</td>
+                <td>${this.escapar((usuario.nombre + ' ' + (usuario.apellidos || '')).trim())}</td>
+                <td>${this.escapar(usuario.email)}</td>
+                <td>
+                    <select data-campo="rol" aria-label="Rol de ${usuario.id}">
+                        <option value="usuario" ${usuario.rol === 'usuario' ? 'selected' : ''}>Usuario</option>
+                        <option value="admin" ${usuario.rol === 'admin' ? 'selected' : ''}>Administrador</option>
+                    </select>
+                </td>
+                <td>
+                    <select data-campo="activo" aria-label="Activo de ${usuario.id}">
+                        <option value="1" ${Number(usuario.activo) === 1 ? 'selected' : ''}>Sí</option>
+                        <option value="0" ${Number(usuario.activo) === 0 ? 'selected' : ''}>No</option>
+                    </select>
+                </td>
+                <td>${this.formatearFecha(usuario.fecha_registro)}</td>
+                <td class="acciones">
+                    <button type="button" class="boton-mini" data-guardar-usuario="${usuario.id}">Guardar</button>
+                    <button type="button" class="boton-mini boton-mini--peligro" data-eliminar="usuario" data-id="${usuario.id}">Desactivar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async guardarUsuario(id) {
+        const fila = document.querySelector('#tabla-usuarios tr[data-id="' + id + '"]');
+
+        if (!fila) {
+            return;
+        }
+
+        const rol = fila.querySelector('[data-campo="rol"]').value;
+        const activo = fila.querySelector('[data-campo="activo"]').value;
+
+        try {
+            await this.api.put('usuarios', { rol, activo }, { id });
+            this.avisar('Usuario #' + id + ' actualizado.');
+            this.usuariosTodos = [];
+            await this.cargarUsuarios();
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Formularios
+    // ---------------------------------------------------------------
+
+    editar(tipo, id) {
+        const coleccion = this.datos[tipo + 's'] || [];
+        const datos = coleccion.find((item) => Number(item.id) === Number(id));
+
+        if (datos) {
+            this.abrirFormulario(tipo, datos);
+        }
+    }
+
+    abrirFormulario(tipo, datos = null) {
+        const panel = document.getElementById('panel-' + tipo);
+        const formulario = document.getElementById('form-' + tipo);
+        const titulo = document.getElementById('titulo-form-' + tipo);
+
+        if (!panel || !formulario) {
+            return;
+        }
+
+        formulario.reset();
+        formulario.elements['id'].value = '';
+
+        this.aplicarValoresIniciales(tipo, formulario);
+
+        if (datos) {
+            this.rellenarFormulario(formulario, datos);
+            formulario.elements['id'].value = datos.id;
+            if (titulo) {
+                titulo.textContent = 'Editar ' + tipo;
+            }
+        } else if (titulo) {
+            titulo.textContent = 'Nuevo ' + tipo;
+        }
+
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    aplicarValoresIniciales(tipo, formulario) {
+        if (tipo === 'producto') {
+            formulario.elements['iva_porcentaje'].value = '10';
+            formulario.elements['activo'].value = '1';
+            formulario.elements['destacado'].value = '0';
+            formulario.elements['orden'].value = '0';
+        }
+
+        if (tipo === 'categoria') {
+            formulario.elements['activa'].value = '1';
+            formulario.elements['orden'].value = '0';
+        }
+
+        if (tipo === 'ingrediente') {
+            formulario.elements['precio_extra'].value = '0';
+            formulario.elements['activo'].value = '1';
+        }
+
+        if (tipo === 'oferta') {
+            formulario.elements['tipo'].value = 'descuento';
+            formulario.elements['ambito'].value = 'producto';
+            formulario.elements['cantidad_minima'].value = '1';
+            formulario.elements['importe_minimo'].value = '0';
+            formulario.elements['activa'].value = '1';
+            formulario.elements['fecha_inicio'].value = this.aDatetimeLocal(new Date().toISOString());
+        }
+    }
+
+    rellenarFormulario(formulario, datos) {
+        Object.entries(datos).forEach(([clave, valor]) => {
+            const campo = formulario.elements[clave];
+
+            if (!campo) {
+                return;
+            }
+
+            if (campo.type === 'datetime-local') {
+                campo.value = this.aDatetimeLocal(valor);
+            } else {
+                campo.value = valor === null || valor === undefined ? '' : valor;
+            }
+        });
+    }
+
+    cerrarFormulario(tipo) {
+        const panel = document.getElementById('panel-' + tipo);
+
+        if (panel) {
+            panel.hidden = true;
+        }
+    }
+
+    async guardar(tipo, formulario) {
+        const datos = Object.fromEntries(new FormData(formulario).entries());
+        const id = datos.id;
+        delete datos.id;
+
+        if (tipo === 'oferta') {
+            datos.fecha_inicio = this.aMysqlDatetime(datos.fecha_inicio) || this.aMysqlDatetime(new Date().toISOString());
+            datos.fecha_fin = this.aMysqlDatetime(datos.fecha_fin);
+        }
+
+        const recurso = this.recursoDe(tipo);
+
+        try {
+            if (id) {
+                await this.api.put(recurso, datos, { id });
+            } else {
+                await this.api.post(recurso, datos);
+            }
+
+            this.avisar('Cambios guardados correctamente.');
+            this.cerrarFormulario(tipo);
+
+            if (tipo === 'categoria') {
+                await this.cargarCategorias();
+            }
+
+            await this.recargarVista();
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    async eliminar(tipo, id) {
+        if (!window.confirm('¿Seguro que quieres desactivar este registro?')) {
+            return;
+        }
+
+        try {
+            await this.api.borrar(this.recursoDe(tipo), { id });
+            this.avisar('Registro desactivado.');
+            this.usuariosTodos = [];
+            await this.recargarVista();
+        } catch (error) {
+            this.avisar(error.message, true);
+        }
+    }
+
+    recursoDe(tipo) {
+        const recursos = {
+            producto: 'productos',
+            categoria: 'categorias',
+            ingrediente: 'ingredientes',
+            oferta: 'ofertas',
+            usuario: 'usuarios'
+        };
+
+        return recursos[tipo] || tipo;
+    }
+
+    // ---------------------------------------------------------------
+    // Utilidades
+    // ---------------------------------------------------------------
+
+    leerFiltros(idFormulario) {
+        const formulario = document.getElementById(idFormulario);
+
+        if (!formulario) {
+            return {};
+        }
+
+        return Object.fromEntries(new FormData(formulario).entries());
+    }
+
+    opciones(lista, actual) {
+        return lista.map((valor) => {
+            const seleccionado = String(valor) === String(actual) ? ' selected' : '';
+            return '<option value="' + this.escapar(valor) + '"' + seleccionado + '>' + this.escapar(valor) + '</option>';
+        }).join('');
+    }
+
+    aDatetimeLocal(valor) {
+        if (!valor) {
+            return '';
+        }
+
+        return String(valor).replace(' ', 'T').slice(0, 16);
+    }
+
+    aMysqlDatetime(valor) {
+        if (!valor) {
+            return '';
+        }
+
+        const texto = String(valor).replace('T', ' ');
+        return texto.length === 16 ? texto + ':00' : texto;
+    }
+
+    formatearPrecio(valor) {
+        return Number(valor || 0).toFixed(2).replace('.', ',') + ' €';
+    }
+
+    formatearFecha(valor) {
+        if (!valor) {
+            return '—';
+        }
+
+        const fecha = new Date(String(valor).replace(' ', 'T'));
+
+        if (Number.isNaN(fecha.getTime())) {
+            return String(valor);
+        }
+
+        return fecha.toLocaleString('es-ES', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    texto(id, valor) {
+        const elemento = document.getElementById(id);
+
+        if (elemento) {
+            elemento.textContent = valor;
+        }
+    }
+
+    escapar(valor) {
+        return String(valor === null || valor === undefined ? '' : valor).replace(/[&<>"']/g, (caracter) => {
+            const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+            return mapa[caracter];
+        });
+    }
+
+    avisar(mensaje, error = false) {
+        const caja = document.getElementById('admin-aviso');
+
+        if (!caja) {
+            return;
+        }
+
+        caja.textContent = mensaje;
+        caja.className = 'alert ' + (error ? 'alert-danger' : 'alert-warning');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.STARBITES) {
+        const app = new AdminApp(window.STARBITES);
+        app.iniciar();
+    }
+});
