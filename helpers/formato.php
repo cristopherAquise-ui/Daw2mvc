@@ -1,27 +1,27 @@
 <?php
 /**
- * Funciones para mostrar precios, textos y fechas.
+ * Helpers de formato y escape.
  */
 
-// Convierte un número en un precio con dos decimales.
+// Da formato a un precio: 12.5 -> 12,50 €
 function precio($valor): string
 {
     return number_format((float) $valor, 2, ',', '.') . ' €';
 }
 
-// Prepara el texto para mostrarlo de forma segura en HTML.
+// Escapa un texto para mostrarlo en HTML.
 function texto($valor): string
 {
     return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
 }
 
-// Muestra una raya cuando no hay ningún dato.
+// Como texto(), pero muestra una raya si el valor está vacío.
 function dato($valor): string
 {
     return ($valor === null || $valor === '') ? '—' : texto($valor);
 }
 
-// Cambia la fecha al formato día/mes/año.
+// Da formato a una fecha: '2026-11-14 18:30:00' -> 14/11/2026
 function fecha($valor, string $formato = 'd/m/Y'): string
 {
     $marca = strtotime((string) $valor);
@@ -33,7 +33,7 @@ function fechaHora($valor): string
     return fecha($valor, 'd/m/Y H:i');
 }
 
-// Busca el nombre del mes en español y añade el año.
+// Mes y año en español: '2026-09-03' -> septiembre de 2026
 function mesAnio($valor): string
 {
     $meses = [
@@ -45,7 +45,7 @@ function mesAnio($valor): string
     return $marca ? $meses[(int) date('n', $marca) - 1] . ' de ' . date('Y', $marca) : '';
 }
 
-// Pone en mayúscula la primera letra del estado.
+// Devuelve el estado de un pedido con la primera letra en mayúscula.
 function estadoPedido($estado): string
 {
     return ucfirst((string) $estado);

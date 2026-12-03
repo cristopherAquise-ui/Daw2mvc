@@ -1,4 +1,10 @@
 <?php
+/**
+ * Front controller de Star Bites.
+ *
+ * Toda petición entra por aquí. El router busca el controlador y la acción
+ * indicados en la URL (?controller=...&action=...).
+ */
 include_once("config/parameters.php");
 include_once("helpers/formato.php");
 
@@ -12,6 +18,9 @@ session_set_cookie_params([
 ]);
 session_start();
 
+/**
+ * Muestra una página de error manteniendo el layout de la web.
+ */
 function showError($codigo, $mensaje)
 {
     http_response_code($codigo);
@@ -24,6 +33,7 @@ function showError($codigo, $mensaje)
     exit;
 }
 
+// Si no se indica controlador, se carga el de por defecto.
 if (!isset($_GET['controller']) || $_GET['controller'] === '') {
     header("Location: " . url . "?controller=" . default_controller);
     exit;
@@ -56,6 +66,7 @@ if (!is_callable([$controller, $action])) {
     showError(404, "No existe la action \"" . $action . "\" en " . $nombre_controller);
 }
 
+// La API responde siempre en JSON.
 if ($controllerParam === 'api') {
     header("Content-Type: application/json; charset=utf-8");
 }
