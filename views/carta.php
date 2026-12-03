@@ -1,6 +1,5 @@
 <?php
 $categoriaActual = isset($_GET['categoria']) ? (string) $_GET['categoria'] : 'todos';
-$ofertasPorProducto = $ofertasPorProducto ?? [];
 ?>
 
 <!-- menu de categorias -->
@@ -40,7 +39,6 @@ $ofertasPorProducto = $ofertasPorProducto ?? [];
     <!-- platos -->
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 gx-4 gy-5 mb-5">
         <?php foreach ($productosCategoria as $producto): ?>
-            <?php $mejor = $ofertasPorProducto[$producto->getId()] ?? null; ?>
             <div class="col">
                 <div class="tarjeta-producto h-100">
 
@@ -57,22 +55,11 @@ $ofertasPorProducto = $ofertasPorProducto ?? [];
                             </div>
 
                             <h3 class="titulo-producto mt-2 mb-0 h5"><?= texto($producto->getNombre()) ?></h3>
-
-                            <?php if ($mejor !== null): ?>
-                                <span class="oferta-badge mt-2 mb-0">
-                                    <?= texto(Oferta::etiquetaTexto($mejor['oferta'])) ?>
-                                </span>
-                            <?php endif; ?>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
                             <span class="precio-producto fw-bold">
-                                <?php if ($mejor !== null && $mejor['descuento'] > 0): ?>
-                                    <span class="text-decoration-line-through text-secondary small d-block">
-                                        <?= precio($producto->getPrecio()) ?>
-                                    </span>
-                                <?php endif; ?>
-                                <?= precio($mejor !== null && $mejor['descuento'] > 0 ? $mejor['precio_final'] : $producto->getPrecio()) ?>
+                                <?= precio($producto->getPrecio()) ?>
                             </span>
 
                             <div class="d-inline-flex align-items-center gap-2">

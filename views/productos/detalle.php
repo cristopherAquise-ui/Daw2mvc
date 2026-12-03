@@ -19,14 +19,6 @@
                 <span class="etiqueta-categoria"><?= texto($categoria ? $categoria->getNombre() : 'Carta') ?></span>
                 <h1 class="titulo-plato mt-3 h2"><?= texto($producto->getNombre()) ?></h1>
                 <p class="mt-2 fs-6 text-light"><?= texto($producto->getDescripcion()) ?></p>
-
-                <?php if (!empty($ofertas)): ?>
-                    <div class="d-flex flex-wrap gap-2 mt-3">
-                        <?php foreach ($ofertas as $oferta): ?>
-                            <span class="oferta-badge mb-0"><?= texto(Oferta::etiquetaTexto($oferta)) ?></span>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
             </div>
 
             <hr class="linea-plato">

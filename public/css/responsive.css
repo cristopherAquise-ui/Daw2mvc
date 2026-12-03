@@ -1,5 +1,7 @@
 /* =========================================
-     RESPONSIVE
+   AJUSTES RESPONSIVE
+   No cambia la identidad visual: solo adapta
+   espacios y columnas en pantallas pequeñas.
 ========================================= */
 
 @media (max-width: 767px) {
@@ -48,12 +50,15 @@
         font-size: 0.7rem;
     }
 
-    .oferta-card,
     .tarjeta-formulario,
     .tarjeta-resumen,
     .tarjeta-panel,
     .pedido-caja {
         padding: 1.1rem;
+    }
+
+    .oferta-codigo-caja {
+        flex-basis: 100%;
     }
 }
 
@@ -88,7 +93,23 @@
         width: 100%;
     }
 
+    .oferta-nombre {
+        font-size: 1.35rem;
+    }
+
+    .oferta-combo-cta {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
     .admin-tabla {
         font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .menu-usuario__panel {
+        right: -1rem;
+        min-width: 200px;
     }
 }

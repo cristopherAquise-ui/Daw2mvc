@@ -1,6 +1,7 @@
 /* =========================================
    VISTAS NUEVAS
-   maybe poner en principal
+   Se apoya en las variables y clases de estilos.css.
+   No modifica el diseño existente.
 ========================================= */
 
 .pagina-cabecera {
@@ -100,31 +101,38 @@
 }
 
 /* Ofertas */
-.oferta-card {
-    position: relative;
-    height: 100%;
-    background-color: #1d1e1f;
-    border: 1px solid #3a3a3a;
-    border-radius: 16px;
-    padding: 1.5rem;
+.oferta-contador {
+    color: #8d8f8f;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.oferta-bloque {
+    padding-top: 0.5rem;
+}
+
+.oferta-bloque + .oferta-bloque {
+    margin-top: 3rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid #262728;
+}
+
+.oferta-nombre {
+    color: var(--texto-blanco);
+    font-weight: 800;
+    font-size: 1.7rem;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+}
+
+.oferta-codigo-fila {
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
 }
-
-.oferta-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background-color: var(--amarillo-primario);
-}
-
-.oferta-card--2x1::before { background-color: #ff7a3d; }
-.oferta-card--combo::before { background-color: #6ee7b7; }
-.oferta-card--codigo::before { background-color: #93c5fd; }
 
 .oferta-badge {
     display: inline-block;
@@ -140,32 +148,29 @@
     margin-bottom: 0.9rem;
 }
 
-.oferta-card--2x1 .oferta-badge { background-color: #ff7a3d; }
-.oferta-card--combo .oferta-badge { background-color: #6ee7b7; }
-.oferta-card--codigo .oferta-badge { background-color: #93c5fd; }
+.oferta-badge--2x1 { background-color: #ff7a3d; }
+.oferta-badge--combo { background-color: #6ee7b7; }
+.oferta-badge--codigo { background-color: #93c5fd; }
 
-.oferta-nombre {
-    color: var(--texto-blanco);
-    font-weight: 800;
-    font-size: 1.25rem;
-    line-height: 1.25;
-    margin-bottom: 0.6rem;
+.oferta-codigo-caja {
+    flex: 0 1 260px;
+    background-color: #151617;
+    border: 1px solid #3a3a3a;
+    border-radius: 14px;
+    padding: 1rem;
+    text-align: center;
 }
 
-.oferta-descripcion {
-    color: #b5b7b7;
-    font-size: 0.95rem;
-    flex-grow: 1;
-}
-
-.oferta-vigencia {
+.oferta-codigo-label {
+    display: block;
     color: #8d8f8f;
-    font-size: 0.8rem;
-    margin-bottom: 1rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 0.4rem;
 }
 
 .oferta-codigo {
-    display: inline-block;
+    display: block;
     background-color: #000000;
     border: 1px dashed var(--amarillo-primario);
     color: var(--amarillo-primario);
@@ -173,7 +178,36 @@
     letter-spacing: 0.12em;
     border-radius: 8px;
     padding: 0.5rem 1rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.oferta-combo-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.75rem;
+    padding: 1rem 1.25rem;
+    background-color: #151617;
+    border: 1px solid #2e2f30;
+    border-left: 4px solid #6ee7b7;
+    border-radius: 12px;
+}
+
+.precio-anterior {
+    display: block;
+    color: #8d8f8f;
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-decoration: line-through;
+}
+
+.precio-nota {
+    display: block;
+    color: #8d8f8f;
+    font-size: 0.8rem;
+    font-weight: 500;
 }
 
 /* Resumen de importes */
@@ -379,4 +413,185 @@
 .admin-filtros select:focus {
     outline: none;
     border-color: var(--amarillo-primario);
+}
+
+/* =========================================
+   MENÚ DE USUARIO DESPLEGABLE
+========================================= */
+.menu-usuario {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.menu-usuario__boton {
+    background: none;
+    border: 0;
+    padding: 0;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.menu-usuario__panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 190px;
+    background-color: #111111;
+    border: 1px solid #333333;
+    border-radius: 12px;
+    padding: 0.5rem;
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    z-index: 1050;
+}
+
+/* Puente invisible para no perder el hover al cruzar el hueco. */
+.menu-usuario__panel::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 0;
+    right: 0;
+    height: 10px;
+}
+
+.menu-usuario:hover .menu-usuario__panel,
+.menu-usuario:focus-within .menu-usuario__panel,
+.menu-usuario--abierto .menu-usuario__panel {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.menu-usuario__nombre {
+    display: block;
+    padding: 0.45rem 0.7rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid #2a2a2a;
+    color: #8d8f8f;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.menu-usuario__enlace {
+    display: block;
+    padding: 0.5rem 0.7rem;
+    border-radius: 8px;
+    color: #d9d9d9;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+}
+
+.menu-usuario__enlace:hover,
+.menu-usuario__enlace.active {
+    background-color: #1f1f1f;
+    color: var(--amarillo-primario);
+}
+
+.menu-usuario__enlace--salir {
+    color: #ff8b8b;
+}
+
+.menu-usuario__enlace--salir:hover {
+    color: #ff6b6b;
+}
+
+/* =========================================
+   CUPÓN DE DESCUENTO EN EL CARRITO
+========================================= */
+.cupon-caja {
+    margin-top: 1.25rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid #333333;
+}
+
+.cupon-caja__titulo {
+    margin-bottom: 0.7rem;
+    color: var(--texto-blanco);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.cupon-form {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.cupon-form input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cupon-form .btn {
+    width: auto;
+    padding: 0.45rem 0.8rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.cupon-aplicado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.8rem;
+    background-color: #151515;
+    border: 1px dashed #4a4a4a;
+    border-radius: 10px;
+}
+
+.cupon-aplicado__codigo {
+    display: inline-block;
+    color: var(--amarillo-primario);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.cupon-aplicado__texto {
+    margin: 0.2rem 0 0;
+    color: #9b9b9b;
+    font-size: 0.72rem;
+}
+
+.cupon-aplicado__estado {
+    color: #6ee7b7;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cupon-quitar {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: #ff8b8b;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.cupon-quitar:hover {
+    color: #ff6b6b;
+    text-decoration: underline;
+}
+
+.cupon-error {
+    margin: 0 0 0.5rem;
+    color: #ff8b8b;
+    font-size: 0.78rem;
+}
+
+.resumen-fila--cupon span {
+    color: var(--amarillo-primario) !important;
 }

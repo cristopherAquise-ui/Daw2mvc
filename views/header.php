@@ -50,10 +50,43 @@ unset($_SESSION['aviso']);
 
                 <!-- ICONOS DERECHA -->
                 <div class="col-6 col-md-4 d-flex justify-content-end gap-4 align-items-center order-3 order-md-3 mt-3 mt-md-0">
-                    <a href="<?= url ?>?controller=usuario&action=<?= $usuarioSesion ? 'panel' : 'login' ?>"
-                        title="<?= $usuarioSesion ? 'Mi cuenta' : 'Iniciar sesión' ?>" class="text-decoration-none">
-                        <img src="<?= url ?>public/svg/icono/usuario-svg.svg" alt="Usuario" class="icono-header">
-                    </a>
+                    <div class="menu-usuario">
+                        <button type="button" class="menu-usuario__boton"
+                                aria-haspopup="true" aria-expanded="false"
+                                aria-label="<?= $usuarioSesion ? 'Mi cuenta' : 'Iniciar sesión' ?>">
+                            <img src="<?= url ?>public/svg/icono/usuario-svg.svg" alt="Usuario" class="icono-header">
+                        </button>
+
+                        <div class="menu-usuario__panel">
+                            <?php if ($usuarioSesion): ?>
+                                <span class="menu-usuario__nombre"><?= texto($usuarioSesion['nombre'] ?? 'Mi cuenta') ?></span>
+
+                                <a href="<?= url ?>?controller=usuario&action=panel"
+                                   class="menu-usuario__enlace <?= ($controladorActual == 'usuario') ? 'active' : '' ?>">
+                                    MI CUENTA
+                                </a>
+
+                                <?php if ($usuarioSesion['rol'] === 'admin'): ?>
+                                    <a href="<?= url ?>?controller=admin"
+                                       class="menu-usuario__enlace <?= ($controladorActual == 'admin') ? 'active' : '' ?>">
+                                        ADMIN
+                                    </a>
+                                <?php endif; ?>
+
+                                <a href="<?= url ?>?controller=usuario&action=logout" class="menu-usuario__enlace menu-usuario__enlace--salir">
+                                    SALIR
+                                </a>
+                            <?php else: ?>
+                                <a href="<?= url ?>?controller=usuario&action=login" class="menu-usuario__enlace">
+                                    INICIAR SESIÓN
+                                </a>
+                                <a href="<?= url ?>?controller=usuario&action=registro" class="menu-usuario__enlace">
+                                    CREAR CUENTA
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
                     <a href="<?= url ?>?controller=carta" title="Buscar en la carta" class="text-decoration-none">
                         <img src="<?= url ?>public/svg/icono/lupa-svg.svg" alt="Buscar" class="icono-header">
                     </a>
@@ -77,30 +110,10 @@ unset($_SESSION['aviso']);
                         href="<?= url ?>?controller=carta">
                         CARTA
                     </a>
-                    <a class="nav-link text-uppercase fw-semibold text-light brillo-amarillo <?= ($controladorActual == 'oferta') ? 'active' : '' ?>"
-                        href="<?= url ?>?controller=oferta">
-                        OFERTAS
-                    </a>
                     <a class="nav-link text-uppercase fw-semibold text-light brillo-amarillo"
                         href="<?= url ?>?controller=inicio#contacto">
                         CONTACTO
                     </a>
-                    <?php if ($usuarioSesion): ?>
-                        <a class="nav-link text-uppercase fw-semibold text-light brillo-amarillo <?= ($controladorActual == 'usuario') ? 'active' : '' ?>"
-                            href="<?= url ?>?controller=usuario&action=panel">
-                            MI CUENTA
-                        </a>
-                        <?php if ($usuarioSesion['rol'] === 'admin'): ?>
-                            <a class="nav-link text-uppercase fw-semibold text-light brillo-amarillo <?= ($controladorActual == 'admin') ? 'active' : '' ?>"
-                                href="<?= url ?>?controller=admin">
-                                ADMIN
-                            </a>
-                        <?php endif; ?>
-                        <a class="nav-link text-uppercase fw-semibold text-light brillo-amarillo"
-                            href="<?= url ?>?controller=usuario&action=logout">
-                            SALIR
-                        </a>
-                    <?php endif; ?>
                 </div>
             </nav>
         </div>

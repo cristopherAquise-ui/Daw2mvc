@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../dao/ProductoDAO.php';
 require_once __DIR__ . '/../dao/IngredienteDAO.php';
 require_once __DIR__ . '/../dao/CategoriaDAO.php';
-require_once __DIR__ . '/../dao/OfertaDAO.php';
 
 class ProductoController
 {
@@ -31,7 +30,6 @@ class ProductoController
         $base      = IngredienteDAO::getBaseByProducto($id);
         $extras    = IngredienteDAO::getExtrasByProducto($id);
         $categoria = CategoriaDAO::getById($producto->getCategoriaId());
-        $ofertas   = OfertaDAO::getActivasPorProducto($id);
 
         $vista = __DIR__ . '/../views/productos/detalle.php';
         include __DIR__ . '/../views/main.php';
