@@ -470,7 +470,15 @@ class PedidoDAO
         $descuentoCodigo = 0.0;
 
         if ($codigo !== '') {
-            $resultadoCodigo = Oferta::descuentoCodigo($codigo, $totales['total']);
+            $lineas = [];
+            foreach ($items as $item) {
+                $lineas[] = [
+                    'precio_unitario' => (float) $item['precio_unitario_con_extras'],
+                    'cantidad'        => (int) $item['cantidad'],
+                ];
+            }
+
+            $resultadoCodigo = Oferta::descuentoCodigo($codigo, $totales['total'], $lineas);
 
             if (!$resultadoCodigo['valido']) {
                 throw new Exception($resultadoCodigo['mensaje']);

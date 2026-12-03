@@ -10,7 +10,6 @@
     </div>
 
     <form action="<?= url ?>?controller=carrito&action=confirmar" method="POST" novalidate>
-        <input type="hidden" name="codigo" value="<?= $codigoValido ? texto($codigo) : '' ?>">
 
         <div class="row g-4">
             <div class="col-12 col-lg-7">
@@ -84,46 +83,56 @@
                         </div>
                     <?php endif; ?>
 
+                    <?php if ($descuentoCupon > 0): ?>
+                        <div class="resumen-fila resumen-fila--cupon">
+                            <span>Cupón <?= texto($codigoCupon) ?></span>
+                            <span>-<?= precio($descuentoCupon) ?></span>
+                        </div>
+                    <?php endif; ?>
+
                     <div class="resumen-fila">
                         <span>Base imponible</span>
-                        <span><?= precio($totales['base_imponible']) ?></span>
+                        <span><?= precio($baseConCupon) ?></span>
                     </div>
 
                     <div class="resumen-fila">
                         <span>IVA incluido</span>
-                        <span><?= precio($totales['iva']) ?></span>
+                        <span><?= precio($ivaConCupon) ?></span>
                     </div>
-
-                    <?php if ($descuentoCodigo > 0): ?>
-                        <div class="resumen-fila">
-                            <span>Código <?= texto($codigo) ?></span>
-                            <span>-<?= precio($descuentoCodigo) ?></span>
-                        </div>
-                    <?php endif; ?>
 
                     <div class="resumen-fila resumen-fila--total">
                         <span>TOTAL</span>
-                        <span class="precio-carrito"><?= precio($totalConDescuento) ?></span>
+                        <span class="precio-carrito"><?= precio($totalConCupon) ?></span>
                     </div>
                 </div>
 
                 <div class="tarjeta-resumen mb-4">
-                    <h2 class="h6 mb-2">Código promocional</h2>
+                    <h2 class="h6 mb-2">Cupón de descuento</h2>
 
-                    <?php if ($mensajeCodigo !== ''): ?>
-                        <p class="<?= $codigoValido ? 'text-warning' : 'text-danger' ?> small mb-2">
-                            <?= texto($mensajeCodigo) ?>
+                    <?php if ($codigoCupon !== ''): ?>
+                        <div class="cupon-aplicado">
+                            <div>
+                                <span class="cupon-aplicado__codigo"><?= texto($codigoCupon) ?></span>
+                                <?php if ($mensajeCupon !== ''): ?>
+                                    <p class="cupon-aplicado__texto"><?= texto($mensajeCupon) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <span class="cupon-aplicado__estado">Aplicado</span>
+                        </div>
+                        <a href="<?= url ?>?controller=carrito" class="enlace-amarillo small d-block mt-2">
+                            Cambiar o quitar el cupón en el carrito
+                        </a>
+                    <?php else: ?>
+                        <?php if ($mensajeCupon !== ''): ?>
+                            <p class="cupon-error"><?= texto($mensajeCupon) ?></p>
+                        <?php endif; ?>
+                        <p class="form-texto mb-0">
+                            ¿Tienes un código? Aplícalo desde el carrito antes de pagar.
                         </p>
+                        <a href="<?= url ?>?controller=carrito" class="enlace-amarillo small d-block mt-2">
+                            Volver al carrito para aplicar un cupón
+                        </a>
                     <?php endif; ?>
-
-                    <div class="d-flex gap-2">
-                        <input type="text" class="form-control campo-contacto" name="codigo"
-                               form="form-codigo" value="<?= texto($codigo) ?>" placeholder="Ej. GALAXIA10"
-                               aria-label="Código promocional">
-                        <button type="submit" form="form-codigo" class="btn boton-amarillo">APLICAR</button>
-                    </div>
-
-                    <p class="form-texto mt-2 mb-0">Se comprobará al confirmar el pedido.</p>
                 </div>
 
                 <button type="submit" class="btn boton-amarillo w-100">CONFIRMAR Y PAGAR</button>
@@ -132,10 +141,5 @@
                 </a>
             </div>
         </div>
-    </form>
-
-    <form id="form-codigo" action="<?= url ?>?controller=carrito&action=pago" method="GET" class="d-none">
-        <input type="hidden" name="controller" value="carrito">
-        <input type="hidden" name="action" value="pago">
     </form>
 </div>

@@ -111,10 +111,15 @@ abstract class Oferta
 
     /**
      * Valida un código promocional y calcula su descuento.
+     *
+     * @param string $codigo   Código introducido por el cliente.
+     * @param float  $subtotal Importe sobre el que se aplica.
+     * @param array  $lineas   Líneas del carrito (precio_unitario y cantidad)
+     *                         para los cupones 2x1.
      */
-    public static function descuentoCodigo(string $codigo, float $subtotal): array
+    public static function descuentoCodigo(string $codigo, float $subtotal, array $lineas = []): array
     {
-        $codigo = trim($codigo);
+        $codigo = strtoupper(trim($codigo));
 
         if ($codigo === '') {
             return [
@@ -147,11 +152,18 @@ abstract class Oferta
             ];
         }
 
+        $descuento = $oferta->calcularDescuento($subtotal, $lineas);
+        $mensaje   = 'Código aplicado correctamente.';
+
+        if ($oferta->getTipo() === '2x1' && $descuento <= 0) {
+            $mensaje = 'Código válido. Añade 2 unidades del mismo producto para aplicar el 2x1.';
+        }
+
         return [
             'valido'    => true,
-            'descuento' => $oferta->calcularDescuento($subtotal),
+            'descuento' => $descuento,
             'oferta'    => $oferta,
-            'mensaje'   => 'Código aplicado correctamente.',
+            'mensaje'   => $mensaje,
         ];
     }
 

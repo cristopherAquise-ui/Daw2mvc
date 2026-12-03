@@ -107,21 +107,58 @@
                         </div>
                     <?php endif; ?>
 
+                    <?php if ($descuentoCupon > 0): ?>
+                        <div class="resumen-fila resumen-fila--cupon">
+                            <span>Cupón <?= texto($codigoCupon) ?></span>
+                            <span class="text-white fw-bold">-<?= precio($descuentoCupon) ?></span>
+                        </div>
+                    <?php endif; ?>
+
                     <div class="resumen-fila">
                         <span>Base imponible</span>
-                        <span class="text-white fw-bold"><?= precio($totales['base_imponible']) ?></span>
+                        <span class="text-white fw-bold"><?= precio($baseConCupon) ?></span>
                     </div>
 
                     <div class="resumen-fila">
                         <span>IVA incluido</span>
-                        <span class="text-white fw-bold"><?= precio($totales['iva']) ?></span>
+                        <span class="text-white fw-bold"><?= precio($ivaConCupon) ?></span>
                     </div>
 
                     <hr class="linea-resumen">
 
                     <div class="resumen-fila resumen-fila--total">
                         <span>TOTAL</span>
-                        <span class="precio-carrito"><?= precio($totales['total']) ?></span>
+                        <span class="precio-carrito"><?= precio($totalConCupon) ?></span>
+                    </div>
+
+                    <!-- cupón de descuento -->
+                    <div class="cupon-caja">
+                        <h3 class="cupon-caja__titulo">Cupón de descuento</h3>
+
+                        <?php if ($codigoCupon !== ''): ?>
+                            <div class="cupon-aplicado">
+                                <div>
+                                    <span class="cupon-aplicado__codigo"><?= texto($codigoCupon) ?></span>
+                                    <?php if ($mensajeCupon !== ''): ?>
+                                        <p class="cupon-aplicado__texto"><?= texto($mensajeCupon) ?></p>
+                                    <?php endif; ?>
+                                </div>
+
+                                <form action="<?= url ?>?controller=carrito&action=quitarCupon" method="POST" class="m-0">
+                                    <button type="submit" class="cupon-quitar">QUITAR</button>
+                                </form>
+                            </div>
+                        <?php else: ?>
+                            <?php if ($mensajeCupon !== ''): ?>
+                                <p class="cupon-error"><?= texto($mensajeCupon) ?></p>
+                            <?php endif; ?>
+
+                            <form action="<?= url ?>?controller=carrito&action=aplicarCupon" method="POST" class="cupon-form">
+                                <input type="text" name="codigo" class="form-control campo-contacto"
+                                       placeholder="Ej. GALAXIA10" aria-label="Código de descuento" autocomplete="off">
+                                <button type="submit" class="btn boton-amarillo">APLICAR</button>
+                            </form>
+                        <?php endif; ?>
                     </div>
 
                     <div class="text-center mt-4">

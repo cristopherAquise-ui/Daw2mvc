@@ -11,9 +11,140 @@ class CarritoController
     {
         $items   = CarritoDAO::obtenerContenido();
         $totales = CarritoDAO::totales($items);
+        $cupon   = $this->datosCupon($items, $totales);
+
+        $codigoCupon       = $cupon['codigo'];
+        $cuponValido       = $cupon['valido'];
+        $mensajeCupon      = $cupon['mensaje'];
+        $descuentoCupon    = $cupon['descuento'];
+        $totalConCupon     = $cupon['total'];
+        $baseConCupon      = $cupon['base'];
+        $ivaConCupon       = $cupon['iva'];
 
         $vista = __DIR__ . '/../views/carrito/index.php';
         include __DIR__ . '/../views/main.php';
+    }
+
+    /**
+     * Aplica un cupón guardado en la sesión y devuelve los importes
+     * recalculados. Si el cupón deja de ser válido, se elimina.
+     */
+    private function datosCupon(array $items, array $totales): array
+    {
+        $codigo    = strtoupper(trim((string) ($_SESSION['cupon'] ?? '')));
+        $resultado = [
+            'codigo'    => $codigo,
+            'valido'    => false,
+            'descuento' => 0.0,
+            'mensaje'   => '',
+            'oferta'    => null,
+            'total'     => (float) $totales['total'],
+            'base'      => (float) $totales['base_imponible'],
+            'iva'       => (float) $totales['iva'],
+        ];
+
+        if ($codigo === '') {
+            return $resultado;
+        }
+
+        $lineas = [];
+        foreach ($items as $item) {
+            $lineas[] = [
+                'precio_unitario' => (float) ($item['precio_unitario_con_extras'] ?? 0),
+                'cantidad'        => (int) ($item['cantidad'] ?? 0),
+            ];
+        }
+
+        $validacion = Oferta::descuentoCodigo($codigo, (float) $totales['total'], $lineas);
+
+        $resultado['valido']    = (bool) $validacion['valido'];
+        $resultado['descuento'] = (float) $validacion['descuento'];
+        $resultado['mensaje']   = (string) $validacion['mensaje'];
+        $resultado['oferta']    = $validacion['oferta'];
+
+        if (!$resultado['valido']) {
+            unset($_SESSION['cupon']);
+            $resultado['codigo'] = '';
+            return $resultado;
+        }
+
+        $total  = max(0, (float) $totales['total'] - $resultado['descuento']);
+        $factor = (float) $totales['total'] > 0 ? ($total / (float) $totales['total']) : 1;
+
+        $resultado['total'] = $total;
+        $resultado['base']  = (float) $totales['base_imponible'] * $factor;
+        $resultado['iva']   = (float) $totales['iva'] * $factor;
+
+        return $resultado;
+    }
+
+    /**
+     * Guarda el cupón introducido en el carrito.
+     */
+    public function aplicarCupon()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . url . '?controller=carrito');
+            exit;
+        }
+
+        $codigo = strtoupper(trim((string) ($_POST['codigo'] ?? '')));
+
+        if ($codigo === '') {
+            unset($_SESSION['cupon']);
+            $_SESSION['aviso'] = 'Escribe un código de descuento.';
+            header('Location: ' . url . '?controller=carrito');
+            exit;
+        }
+
+        $items   = CarritoDAO::obtenerContenido();
+        $totales = CarritoDAO::totales($items);
+
+        if (count($items) === 0) {
+            $_SESSION['aviso'] = 'Añade algún producto antes de aplicar un cupón.';
+            header('Location: ' . url . '?controller=carrito');
+            exit;
+        }
+
+        $lineas = [];
+        foreach ($items as $item) {
+            $lineas[] = [
+                'precio_unitario' => (float) ($item['precio_unitario_con_extras'] ?? 0),
+                'cantidad'        => (int) ($item['cantidad'] ?? 0),
+            ];
+        }
+
+        $validacion = Oferta::descuentoCodigo($codigo, (float) $totales['total'], $lineas);
+
+        if (!$validacion['valido']) {
+            unset($_SESSION['cupon']);
+            $_SESSION['aviso'] = (string) $validacion['mensaje'];
+            header('Location: ' . url . '?controller=carrito');
+            exit;
+        }
+
+        $_SESSION['cupon'] = $codigo;
+        $_SESSION['aviso'] = (string) $validacion['mensaje'];
+
+        header('Location: ' . url . '?controller=carrito');
+        exit;
+    }
+
+    /**
+     * Quita el cupón aplicado al carrito.
+     */
+    public function quitarCupon()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . url . '?controller=carrito');
+            exit;
+        }
+
+        unset($_SESSION['cupon']);
+        $_SESSION['aviso'] = 'Cupón eliminado del carrito.';
+
+        header('Location: ' . url . '?controller=carrito');
+        exit;
     }
 
     public function add()
@@ -35,18 +166,7 @@ class CarritoController
             exit;
         }
 
-        $ofertas = OfertaDAO::getActivasPorProducto($producto_id);
-        $mejor   = Oferta::mejorOfertaProducto($producto, $ofertas);
-
-        $oferta_id = null;
-        $descuento = 0.0;
-
-        if ($mejor['descuento'] > 0 && $mejor['oferta'] !== null) {
-            $oferta_id = $mejor['oferta']->getId();
-            $descuento = $mejor['descuento'];
-        }
-
-        $ok = CarritoDAO::agregarProducto($producto_id, $extras, $quitados, $oferta_id, $descuento);
+        $ok = CarritoDAO::agregarProducto($producto_id, $extras, $quitados);
 
         if ($ok) {
             $_SESSION['aviso'] = 'Producto añadido al carrito.';
@@ -112,20 +232,15 @@ class CarritoController
         }
 
         $totales = CarritoDAO::totales($items);
+        $cupon   = $this->datosCupon($items, $totales);
 
-        $codigo          = trim((string) ($_GET['codigo'] ?? ''));
-        $descuentoCodigo = 0.0;
-        $mensajeCodigo   = '';
-        $codigoValido    = false;
-
-        if ($codigo !== '') {
-            $resultado = Oferta::descuentoCodigo($codigo, $totales['total']);
-            $codigoValido    = (bool) $resultado['valido'];
-            $descuentoCodigo = (float) $resultado['descuento'];
-            $mensajeCodigo   = (string) $resultado['mensaje'];
-        }
-
-        $totalConDescuento = max(0, $totales['total'] - $descuentoCodigo);
+        $codigoCupon    = $cupon['codigo'];
+        $cuponValido    = $cupon['valido'];
+        $mensajeCupon   = $cupon['mensaje'];
+        $descuentoCupon = $cupon['descuento'];
+        $totalConCupon  = $cupon['total'];
+        $baseConCupon   = $cupon['base'];
+        $ivaConCupon    = $cupon['iva'];
 
         $metodosPago = [
             'simulado'      => 'Pago simulado (recomendado para la demo)',
@@ -150,7 +265,7 @@ class CarritoController
 
         $datos = [
             'metodo_pago'       => (string) ($_POST['metodo_pago'] ?? 'simulado'),
-            'codigo'            => trim((string) ($_POST['codigo'] ?? '')),
+            'codigo'            => strtoupper(trim((string) ($_SESSION['cupon'] ?? ''))),
             'direccion_entrega' => trim((string) ($_POST['direccion_entrega'] ?? '')),
             'telefono_contacto' => trim((string) ($_POST['telefono_contacto'] ?? '')),
             'notas'             => trim((string) ($_POST['notas'] ?? '')),
@@ -160,9 +275,12 @@ class CarritoController
             $pedido_id = PedidoDAO::confirmar($usuario->getId(), $datos);
         } catch (Throwable $e) {
             $_SESSION['aviso'] = $e->getMessage();
-            header('Location: ' . url . '?controller=carrito&action=pago&codigo=' . urlencode($datos['codigo']));
+            header('Location: ' . url . '?controller=carrito&action=pago');
             exit;
         }
+
+        // El cupón se consume al cerrar el pedido.
+        unset($_SESSION['cupon']);
 
         header('Location: ' . url . '?controller=carrito&action=confirmacion&id=' . $pedido_id);
         exit;
