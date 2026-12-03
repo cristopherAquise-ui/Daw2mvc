@@ -4,10 +4,11 @@
     <div class="capa-oscura"></div>
     
     <div class="container position-relative z-1">
-        <div class="col-12 col-md-8 col-lg-8 text-center texto-portada">
+        <div class="col-12 col-md-8 col-lg-8 text-start texto-portada">
             <h1 class="display-4 fw-bold mb-4 text-white">
                 Bienvenido al lado oscuro <br>
-                Donde la comida es de otro planeta
+                Donde la comida es<br>
+                de otro planeta
             </h1>
             <a href="<?= url ?>?controller=carta" class="boton-amarillo mt-3">VER LA CARTA</a>
         </div>

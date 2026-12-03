@@ -335,7 +335,7 @@ header .nav-link:hover::after {
    7. PORTADA
 ========================================= */
 .portada {
-    background-image: url('../img/imagen-home.jpg'); 
+    background-image: url('../img/imagen-home.webp'); 
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -421,7 +421,7 @@ header .nav-link:hover::after {
     right: 0;
     width: 32%; 
     height: 100%;
-    background-image: url('../img/imagen-publi.jpg'); 
+    background-image: url('../img/imagen-publi.webp'); 
     background-size: cover;
     background-position: center;
     z-index: 0;
