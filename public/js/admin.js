@@ -2,7 +2,8 @@
  * Panel de administración de Star Bites.
  *
  * La clase AdminApp gestiona las vistas (pestañas), las tablas y los
- * formularios. Toda la comunicación se hace con la API mediante fetch
+ * formularios. Toda la comunicación se hace con la API mediante fetch,
+ * sin recargar la página.
  */
 class AdminApp {
     constructor(config) {
@@ -29,6 +30,7 @@ class AdminApp {
 
         try {
             await this.cargarCategorias();
+            this.restaurarFiltros();
             const vistasValidas = ['resumen', 'productos', 'categorias', 'ingredientes', 'ofertas', 'pedidos', 'usuarios'];
             const vistaGuardada = this.almacen.leer('vista', 'resumen');
             await this.activarVista(vistasValidas.includes(vistaGuardada) ? vistaGuardada : 'resumen');
@@ -64,6 +66,10 @@ class AdminApp {
                     evento.preventDefault();
                     this.guardar(tipo, formulario);
                 });
+
+                // Borrador de sesión: se conserva si el navegador recarga la página.
+                formulario.addEventListener('input', () => this.guardarBorrador(tipo, formulario));
+                formulario.addEventListener('change', () => this.guardarBorrador(tipo, formulario));
             }
         });
 
@@ -81,6 +87,7 @@ class AdminApp {
             if (formulario) {
                 formulario.addEventListener('submit', (evento) => {
                     evento.preventDefault();
+                    this.guardarFiltros(formulario);
                     cargar();
                 });
             }
@@ -599,6 +606,10 @@ class AdminApp {
             titulo.textContent = 'Nuevo ' + tipo;
         }
 
+        if (this.restaurarBorrador(tipo, formulario)) {
+            this.avisar('Se ha recuperado el borrador que tenías sin guardar.');
+        }
+
         panel.hidden = false;
         panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -649,6 +660,11 @@ class AdminApp {
 
     cerrarFormulario(tipo) {
         const panel = document.getElementById('panel-' + tipo);
+        const formulario = document.getElementById('form-' + tipo);
+
+        if (formulario) {
+            this.borrarBorrador(tipo, formulario);
+        }
 
         if (panel) {
             panel.hidden = true;
@@ -726,6 +742,61 @@ class AdminApp {
         }
 
         return Object.fromEntries(new FormData(formulario).entries());
+    }
+
+    guardarFiltros(formulario) {
+        const datos = Object.fromEntries(new FormData(formulario).entries());
+        this.almacen.guardar('filtros.' + formulario.id, datos);
+    }
+
+    restaurarFiltros() {
+        document.querySelectorAll('form.admin-filtros').forEach((formulario) => {
+            const guardados = this.almacen.leer('filtros.' + formulario.id, null);
+
+            if (!guardados) {
+                return;
+            }
+
+            Object.entries(guardados).forEach(([clave, valor]) => {
+                const campo = formulario.elements[clave];
+
+                if (campo && valor !== null && valor !== undefined) {
+                    campo.value = valor;
+                }
+            });
+        });
+    }
+
+    claveBorrador(tipo, formulario) {
+        const id = formulario.elements['id'] ? formulario.elements['id'].value : '';
+        return 'borrador.' + tipo + '.' + (id === '' ? 'nuevo' : id);
+    }
+
+    guardarBorrador(tipo, formulario) {
+        const datos = Object.fromEntries(new FormData(formulario).entries());
+        this.almacen.guardar(this.claveBorrador(tipo, formulario), datos, false);
+    }
+
+    restaurarBorrador(tipo, formulario) {
+        const datos = this.almacen.leer(this.claveBorrador(tipo, formulario), null, false);
+
+        if (!datos) {
+            return false;
+        }
+
+        Object.entries(datos).forEach(([clave, valor]) => {
+            const campo = formulario.elements[clave];
+
+            if (campo && valor !== null && valor !== undefined) {
+                campo.value = valor;
+            }
+        });
+
+        return true;
+    }
+
+    borrarBorrador(tipo, formulario) {
+        this.almacen.borrar(this.claveBorrador(tipo, formulario), false);
     }
 
     opciones(lista, actual) {

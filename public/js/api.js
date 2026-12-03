@@ -83,28 +83,32 @@ class Almacen {
         this.prefijo = prefijo;
     }
 
+    obtener(persistente) {
+        return persistente ? window.localStorage : window.sessionStorage;
+    }
+
     guardar(clave, valor, persistente = true) {
-        const almacen = persistente ? window.localStorage : window.sessionStorage;
-        almacen.setItem(this.prefijo + clave, JSON.stringify(valor));
+        try {
+            this.obtener(persistente).setItem(this.prefijo + clave, JSON.stringify(valor));
+        } catch (error) {
+            // Si el navegador bloquea el almacenamiento, la aplicación sigue funcionando.
+        }
     }
 
     leer(clave, defecto = null, persistente = true) {
-        const almacen = persistente ? window.localStorage : window.sessionStorage;
-        const valor = almacen.getItem(this.prefijo + clave);
-
-        if (valor === null) {
-            return defecto;
-        }
-
         try {
-            return JSON.parse(valor);
+            const valor = this.obtener(persistente).getItem(this.prefijo + clave);
+            return valor === null ? defecto : JSON.parse(valor);
         } catch (error) {
             return defecto;
         }
     }
 
     borrar(clave, persistente = true) {
-        const almacen = persistente ? window.localStorage : window.sessionStorage;
-        almacen.removeItem(this.prefijo + clave);
+        try {
+            this.obtener(persistente).removeItem(this.prefijo + clave);
+        } catch (error) {
+            // Si no hay almacenamiento disponible, no hay nada que borrar.
+        }
     }
 }

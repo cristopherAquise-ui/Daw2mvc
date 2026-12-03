@@ -150,7 +150,7 @@
                     </div>
                     <div>
                         <label for="producto-imagen">Imagen</label>
-                        <input type="text" id="producto-imagen" name="imagen" placeholder="entrantes/archivo.jpg">
+                        <input type="text" id="producto-imagen" name="imagen" placeholder="entrantes/archivo.webp">
                     </div>
                     <div>
                         <label for="producto-orden">Orden</label>
