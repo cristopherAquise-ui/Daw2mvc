@@ -553,8 +553,8 @@ class PedidoDAO
                 $nombre = (string) $item['nombre_producto'];
                 $precio = (float) $item['precio_unitario_con_extras'];
                 $cantidad = (int) $item['cantidad'];
-                $descLinea = (float) $item['descuento'] * $factor;
-                $subLinea = (float) $item['total_linea'] * $factor;
+                $subLinea = round((float) $item['total_linea'] * $factor, 2);
+                $descLinea = round(($precio * $cantidad) - $subLinea, 2);
                 $ivaLinea = (float) $item['iva_porcentaje'];
 
                 $stmtLinea->bind_param(
@@ -575,11 +575,14 @@ class PedidoDAO
 
                 $mods = array_merge(
                     array_map(function ($ing) {
-                        return [$ing, 'incluido']; }, $item['incluidos'] ?? []),
+                        return [$ing, 'incluido'];
+                    }, $item['incluidos'] ?? []),
                     array_map(function ($ing) {
-                        return [$ing, 'quitado']; }, $item['quitados'] ?? []),
+                        return [$ing, 'quitado'];
+                    }, $item['quitados'] ?? []),
                     array_map(function ($ing) {
-                        return [$ing, 'añadido']; }, $item['extras'] ?? [])
+                        return [$ing, 'añadido'];
+                    }, $item['extras'] ?? [])
                 );
 
                 foreach ($mods as $mod) {
@@ -632,7 +635,8 @@ class PedidoDAO
         foreach ($lineas as $linea) {
             $precio = (float) $linea->getPrecioUnitario();
             $cantidad = (int) $linea->getCantidad();
-            $descLinea = (float) $linea->getDescuento();
+            // recuperar descuento aplicado
+            $descLinea = max(0, round(($precio * $cantidad) - (float) $linea->getSubtotal(), 2));
             $ivaLinea = (float) $linea->getIvaPorcentaje();
 
             $totalLinea = max(0, ($precio * $cantidad) - $descLinea);
