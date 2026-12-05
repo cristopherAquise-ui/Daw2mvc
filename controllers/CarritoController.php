@@ -9,17 +9,17 @@ class CarritoController
 {
     public function index()
     {
-        $items   = CarritoDAO::obtenerContenido();
+        $items = CarritoDAO::obtenerContenido();
         $totales = CarritoDAO::totales($items);
-        $cupon   = $this->datosCupon($items, $totales);
+        $cupon = $this->datosCupon($items, $totales);
 
-        $codigoCupon       = $cupon['codigo'];
-        $cuponValido       = $cupon['valido'];
-        $mensajeCupon      = $cupon['mensaje'];
-        $descuentoCupon    = $cupon['descuento'];
-        $totalConCupon     = $cupon['total'];
-        $baseConCupon      = $cupon['base'];
-        $ivaConCupon       = $cupon['iva'];
+        $codigoCupon = $cupon['codigo'];
+        $cuponValido = $cupon['valido'];
+        $mensajeCupon = $cupon['mensaje'];
+        $descuentoCupon = $cupon['descuento'];
+        $totalConCupon = $cupon['total'];
+        $baseConCupon = $cupon['base'];
+        $ivaConCupon = $cupon['iva'];
 
         $vista = __DIR__ . '/../views/carrito/index.php';
         include __DIR__ . '/../views/main.php';
@@ -31,36 +31,28 @@ class CarritoController
      */
     private function datosCupon(array $items, array $totales): array
     {
-        $codigo    = strtoupper(trim((string) ($_SESSION['cupon'] ?? '')));
+        $codigo = strtoupper(trim((string) ($_SESSION['cupon'] ?? '')));
         $resultado = [
-            'codigo'    => $codigo,
-            'valido'    => false,
+            'codigo' => $codigo,
+            'valido' => false,
             'descuento' => 0.0,
-            'mensaje'   => '',
-            'oferta'    => null,
-            'total'     => (float) $totales['total'],
-            'base'      => (float) $totales['base_imponible'],
-            'iva'       => (float) $totales['iva'],
+            'mensaje' => '',
+            'oferta' => null,
+            'total' => (float) $totales['total'],
+            'base' => (float) $totales['base_imponible'],
+            'iva' => (float) $totales['iva'],
         ];
 
         if ($codigo === '') {
             return $resultado;
         }
 
-        $lineas = [];
-        foreach ($items as $item) {
-            $lineas[] = [
-                'precio_unitario' => (float) ($item['precio_unitario_con_extras'] ?? 0),
-                'cantidad'        => (int) ($item['cantidad'] ?? 0),
-            ];
-        }
+        $validacion = Oferta::descuentoCodigo($codigo, (float) $totales['total'], $items);
 
-        $validacion = Oferta::descuentoCodigo($codigo, (float) $totales['total'], $lineas);
-
-        $resultado['valido']    = (bool) $validacion['valido'];
+        $resultado['valido'] = (bool) $validacion['valido'];
         $resultado['descuento'] = (float) $validacion['descuento'];
-        $resultado['mensaje']   = (string) $validacion['mensaje'];
-        $resultado['oferta']    = $validacion['oferta'];
+        $resultado['mensaje'] = (string) $validacion['mensaje'];
+        $resultado['oferta'] = $validacion['oferta'];
 
         if (!$resultado['valido']) {
             unset($_SESSION['cupon']);
@@ -68,12 +60,12 @@ class CarritoController
             return $resultado;
         }
 
-        $total  = max(0, (float) $totales['total'] - $resultado['descuento']);
+        $total = max(0, (float) $totales['total'] - $resultado['descuento']);
         $factor = (float) $totales['total'] > 0 ? ($total / (float) $totales['total']) : 1;
 
         $resultado['total'] = $total;
-        $resultado['base']  = (float) $totales['base_imponible'] * $factor;
-        $resultado['iva']   = (float) $totales['iva'] * $factor;
+        $resultado['base'] = (float) $totales['base_imponible'] * $factor;
+        $resultado['iva'] = (float) $totales['iva'] * $factor;
 
         return $resultado;
     }
@@ -97,7 +89,7 @@ class CarritoController
             exit;
         }
 
-        $items   = CarritoDAO::obtenerContenido();
+        $items = CarritoDAO::obtenerContenido();
         $totales = CarritoDAO::totales($items);
 
         if (count($items) === 0) {
@@ -106,15 +98,7 @@ class CarritoController
             exit;
         }
 
-        $lineas = [];
-        foreach ($items as $item) {
-            $lineas[] = [
-                'precio_unitario' => (float) ($item['precio_unitario_con_extras'] ?? 0),
-                'cantidad'        => (int) ($item['cantidad'] ?? 0),
-            ];
-        }
-
-        $validacion = Oferta::descuentoCodigo($codigo, (float) $totales['total'], $lineas);
+        $validacion = Oferta::descuentoCodigo($codigo, (float) $totales['total'], $items);
 
         if (!$validacion['valido']) {
             unset($_SESSION['cupon']);
@@ -155,8 +139,8 @@ class CarritoController
         }
 
         $producto_id = isset($_POST['producto_id']) ? (int) $_POST['producto_id'] : 0;
-        $extras      = isset($_POST['extras']) && is_array($_POST['extras']) ? $_POST['extras'] : [];
-        $quitados    = isset($_POST['quitados']) && is_array($_POST['quitados']) ? $_POST['quitados'] : [];
+        $extras = isset($_POST['extras']) && is_array($_POST['extras']) ? $_POST['extras'] : [];
+        $quitados = isset($_POST['quitados']) && is_array($_POST['quitados']) ? $_POST['quitados'] : [];
 
         $producto = $producto_id > 0 ? ProductoDAO::getById($producto_id) : null;
 
@@ -190,8 +174,8 @@ class CarritoController
             exit;
         }
 
-        $id    = isset($_POST['id']) ? (int) $_POST['id'] : 0;
-        $op    = $_POST['op'] ?? '';
+        $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
+        $op = $_POST['op'] ?? '';
         $delta = $op === 'sumar' ? 1 : -1;
 
         if ($id > 0) {
@@ -223,7 +207,7 @@ class CarritoController
     public function pago()
     {
         $usuario = $this->usuarioActual();
-        $items   = CarritoDAO::obtenerContenido();
+        $items = CarritoDAO::obtenerContenido();
 
         if (count($items) === 0) {
             $_SESSION['aviso'] = 'Tu carrito está vacío.';
@@ -232,21 +216,21 @@ class CarritoController
         }
 
         $totales = CarritoDAO::totales($items);
-        $cupon   = $this->datosCupon($items, $totales);
+        $cupon = $this->datosCupon($items, $totales);
 
-        $codigoCupon    = $cupon['codigo'];
-        $cuponValido    = $cupon['valido'];
-        $mensajeCupon   = $cupon['mensaje'];
+        $codigoCupon = $cupon['codigo'];
+        $cuponValido = $cupon['valido'];
+        $mensajeCupon = $cupon['mensaje'];
         $descuentoCupon = $cupon['descuento'];
-        $totalConCupon  = $cupon['total'];
-        $baseConCupon   = $cupon['base'];
-        $ivaConCupon    = $cupon['iva'];
+        $totalConCupon = $cupon['total'];
+        $baseConCupon = $cupon['base'];
+        $ivaConCupon = $cupon['iva'];
 
         $metodosPago = [
-            'simulado'      => 'Pago simulado (recomendado para la demo)',
-            'tarjeta'       => 'Tarjeta',
-            'efectivo'      => 'Efectivo al recibir',
-            'paypal'        => 'PayPal',
+            'simulado' => 'Pago simulado (recomendado para la demo)',
+            'tarjeta' => 'Tarjeta',
+            'efectivo' => 'Efectivo al recibir',
+            'paypal' => 'PayPal',
             'transferencia' => 'Transferencia bancaria',
         ];
 
@@ -264,11 +248,11 @@ class CarritoController
         }
 
         $datos = [
-            'metodo_pago'       => (string) ($_POST['metodo_pago'] ?? 'simulado'),
-            'codigo'            => strtoupper(trim((string) ($_SESSION['cupon'] ?? ''))),
+            'metodo_pago' => (string) ($_POST['metodo_pago'] ?? 'simulado'),
+            'codigo' => strtoupper(trim((string) ($_SESSION['cupon'] ?? ''))),
             'direccion_entrega' => trim((string) ($_POST['direccion_entrega'] ?? '')),
             'telefono_contacto' => trim((string) ($_POST['telefono_contacto'] ?? '')),
-            'notas'             => trim((string) ($_POST['notas'] ?? '')),
+            'notas' => trim((string) ($_POST['notas'] ?? '')),
         ];
 
         try {
@@ -289,7 +273,7 @@ class CarritoController
     public function confirmacion()
     {
         $usuario = $this->usuarioActual();
-        $id      = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+        $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
         if ($id <= 0 && !empty($_SESSION['ultimo_pedido_id'])) {
             $id = (int) $_SESSION['ultimo_pedido_id'];
@@ -305,9 +289,9 @@ class CarritoController
 
         if (!$usuario->esAdmin() && (int) $pedido->getUsuarioId() !== (int) $usuario->getId()) {
             http_response_code(403);
-            $codigoError  = 403;
+            $codigoError = 403;
             $mensajeError = 'No tienes acceso a este pedido.';
-            $vista        = __DIR__ . '/../views/error.php';
+            $vista = __DIR__ . '/../views/error.php';
             include __DIR__ . '/../views/main.php';
             return;
         }
@@ -337,9 +321,9 @@ class CarritoController
         }
 
         $_SESSION['usuario'] = [
-            'id'     => (int) $usuario->getId(),
+            'id' => (int) $usuario->getId(),
             'nombre' => $usuario->getNombre(),
-            'rol'    => $usuario->getRol(),
+            'rol' => $usuario->getRol(),
         ];
         return $usuario;
     }

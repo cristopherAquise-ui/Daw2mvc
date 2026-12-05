@@ -78,9 +78,9 @@ class PedidoDAO
         $conexion->close();
 
         return [
-            'num'     => (int) ($resumen['num'] ?? 0),
+            'num' => (int) ($resumen['num'] ?? 0),
             'gastado' => (float) ($resumen['gastado'] ?? 0),
-            'ultimo'  => $ultimo['estado'] ?? null,
+            'ultimo' => $ultimo['estado'] ?? null,
         ];
     }
 
@@ -94,18 +94,18 @@ class PedidoDAO
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
 
-        $usuario_id       = (int) ($datos['usuario_id'] ?? 0);
-        $estado           = (string) ($datos['estado'] ?? 'pendiente');
-        $subtotal         = (float) ($datos['subtotal'] ?? 0);
-        $descuento        = (float) ($datos['descuento'] ?? 0);
-        $base_imponible   = (float) ($datos['base_imponible'] ?? 0);
-        $iva              = (float) ($datos['iva'] ?? 0);
-        $total            = (float) ($datos['total'] ?? 0);
-        $metodo_pago      = (string) ($datos['metodo_pago'] ?? 'simulado');
-        $estado_pago      = (string) ($datos['estado_pago'] ?? 'pendiente');
-        $direccion        = (string) ($datos['direccion_entrega'] ?? '');
-        $telefono         = (string) ($datos['telefono_contacto'] ?? '');
-        $notas            = (string) ($datos['notas'] ?? '');
+        $usuario_id = (int) ($datos['usuario_id'] ?? 0);
+        $estado = (string) ($datos['estado'] ?? 'pendiente');
+        $subtotal = (float) ($datos['subtotal'] ?? 0);
+        $descuento = (float) ($datos['descuento'] ?? 0);
+        $base_imponible = (float) ($datos['base_imponible'] ?? 0);
+        $iva = (float) ($datos['iva'] ?? 0);
+        $total = (float) ($datos['total'] ?? 0);
+        $metodo_pago = (string) ($datos['metodo_pago'] ?? 'simulado');
+        $estado_pago = (string) ($datos['estado_pago'] ?? 'pendiente');
+        $direccion = (string) ($datos['direccion_entrega'] ?? '');
+        $telefono = (string) ($datos['telefono_contacto'] ?? '');
+        $notas = (string) ($datos['notas'] ?? '');
 
         $consulta->bind_param(
             'isdddddsssss',
@@ -151,12 +151,12 @@ class PedidoDAO
             "UPDATE pedidos SET subtotal = ?, descuento = ?, base_imponible = ?, iva = ?, total = ? WHERE id = ?"
         );
 
-        $subtotal       = (float) $subtotal;
-        $descuento      = (float) $descuento;
+        $subtotal = (float) $subtotal;
+        $descuento = (float) $descuento;
         $base_imponible = (float) $base_imponible;
-        $iva            = (float) $iva;
-        $total          = (float) $total;
-        $id             = (int) $id;
+        $iva = (float) $iva;
+        $total = (float) $total;
+        $id = (int) $id;
 
         $consulta->bind_param('dddddi', $subtotal, $descuento, $base_imponible, $iva, $total, $id);
         $consulta->execute();
@@ -169,8 +169,8 @@ class PedidoDAO
 
     public static function getAll(array $filtros = [])
     {
-        $where  = [];
-        $types  = '';
+        $where = [];
+        $types = '';
         $params = [];
 
         if (isset($filtros['id']) && $filtros['id'] !== '') {
@@ -216,8 +216,8 @@ class PedidoDAO
 
         $permitidos = ['id', 'usuario_id', 'estado', 'fecha_pedido', 'total', 'estado_pago'];
         $order = in_array($filtros['order'] ?? '', $permitidos, true) ? $filtros['order'] : 'fecha_pedido';
-        $dir   = strtoupper($filtros['dir'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
-        $sql  .= " ORDER BY $order $dir";
+        $dir = strtoupper($filtros['dir'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
+        $sql .= " ORDER BY $order $dir";
 
         $conexion = DataBase::connect();
         $consulta = $conexion->prepare($sql);
@@ -278,7 +278,7 @@ class PedidoDAO
         foreach ($lineas as $linea) {
             $resultado[] = [
                 'linea' => $linea,
-                'mods'  => self::getIngredientesDetalle($linea->getId()),
+                'mods' => self::getIngredientesDetalle($linea->getId()),
             ];
         }
 
@@ -294,15 +294,15 @@ class PedidoDAO
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
 
-        $pedido_id     = (int) ($datos['pedido_id'] ?? 0);
-        $producto_id   = !empty($datos['producto_id']) ? (int) $datos['producto_id'] : null;
-        $oferta_id     = !empty($datos['oferta_id']) ? (int) $datos['oferta_id'] : null;
-        $nombre        = (string) ($datos['nombre_producto'] ?? '');
-        $precio        = (float) ($datos['precio_unitario'] ?? 0);
-        $cantidad      = (int) ($datos['cantidad'] ?? 1);
-        $descuento     = (float) ($datos['descuento'] ?? 0);
-        $subtotal      = (float) ($datos['subtotal'] ?? 0);
-        $iva           = (float) ($datos['iva_porcentaje'] ?? 10);
+        $pedido_id = (int) ($datos['pedido_id'] ?? 0);
+        $producto_id = !empty($datos['producto_id']) ? (int) $datos['producto_id'] : null;
+        $oferta_id = !empty($datos['oferta_id']) ? (int) $datos['oferta_id'] : null;
+        $nombre = (string) ($datos['nombre_producto'] ?? '');
+        $precio = (float) ($datos['precio_unitario'] ?? 0);
+        $cantidad = (int) ($datos['cantidad'] ?? 1);
+        $descuento = (float) ($datos['descuento'] ?? 0);
+        $subtotal = (float) ($datos['subtotal'] ?? 0);
+        $iva = (float) ($datos['iva_porcentaje'] ?? 10);
 
         $consulta->bind_param(
             'iiisdiddd',
@@ -334,12 +334,12 @@ class PedidoDAO
              WHERE id = ?"
         );
 
-        $cantidad      = (int) $cantidad;
-        $precio        = (float) $precio_unitario;
-        $descuento     = (float) $descuento;
-        $subtotal      = (float) $subtotal;
-        $iva           = (float) $iva_porcentaje;
-        $id            = (int) $id;
+        $cantidad = (int) $cantidad;
+        $precio = (float) $precio_unitario;
+        $descuento = (float) $descuento;
+        $subtotal = (float) $subtotal;
+        $iva = (float) $iva_porcentaje;
+        $id = (int) $id;
 
         $consulta->bind_param('iddddi', $cantidad, $precio, $descuento, $subtotal, $iva, $id);
         $consulta->execute();
@@ -392,12 +392,12 @@ class PedidoDAO
              VALUES (?, ?, ?, ?, ?, ?)"
         );
 
-        $detalle_id   = (int) ($datos['pedido_detalle_id'] ?? 0);
-        $ingrediente  = !empty($datos['ingrediente_id']) ? (int) $datos['ingrediente_id'] : null;
-        $nombre       = (string) ($datos['nombre_ingrediente'] ?? '');
-        $precio       = (float) ($datos['precio_extra'] ?? 0);
-        $cantidad     = (float) ($datos['cantidad'] ?? 1);
-        $accion       = (string) ($datos['accion'] ?? 'incluido');
+        $detalle_id = (int) ($datos['pedido_detalle_id'] ?? 0);
+        $ingrediente = !empty($datos['ingrediente_id']) ? (int) $datos['ingrediente_id'] : null;
+        $nombre = (string) ($datos['nombre_ingrediente'] ?? '');
+        $precio = (float) ($datos['precio_extra'] ?? 0);
+        $cantidad = (float) ($datos['cantidad'] ?? 1);
+        $accion = (string) ($datos['accion'] ?? 'incluido');
 
         $consulta->bind_param('iisdds', $detalle_id, $ingrediente, $nombre, $precio, $cantidad, $accion);
         $consulta->execute();
@@ -432,20 +432,20 @@ class PedidoDAO
     public static function toArray(Pedido $pedido): array
     {
         return [
-            'id'               => (int) $pedido->getId(),
-            'usuario_id'       => (int) $pedido->getUsuarioId(),
-            'estado'           => $pedido->getEstado(),
-            'fecha_pedido'     => $pedido->getFechaPedido(),
-            'subtotal'         => (float) $pedido->getSubtotal(),
-            'descuento'        => (float) $pedido->getDescuento(),
-            'base_imponible'   => (float) $pedido->getBaseImponible(),
-            'iva'              => (float) $pedido->getIva(),
-            'total'            => (float) $pedido->getTotal(),
-            'metodo_pago'      => $pedido->getMetodoPago(),
-            'estado_pago'      => $pedido->getEstadoPago(),
-            'direccion_entrega'=> $pedido->getDireccionEntrega(),
-            'telefono_contacto'=> $pedido->getTelefonoContacto(),
-            'notas'            => $pedido->getNotas(),
+            'id' => (int) $pedido->getId(),
+            'usuario_id' => (int) $pedido->getUsuarioId(),
+            'estado' => $pedido->getEstado(),
+            'fecha_pedido' => $pedido->getFechaPedido(),
+            'subtotal' => (float) $pedido->getSubtotal(),
+            'descuento' => (float) $pedido->getDescuento(),
+            'base_imponible' => (float) $pedido->getBaseImponible(),
+            'iva' => (float) $pedido->getIva(),
+            'total' => (float) $pedido->getTotal(),
+            'metodo_pago' => $pedido->getMetodoPago(),
+            'estado_pago' => $pedido->getEstadoPago(),
+            'direccion_entrega' => $pedido->getDireccionEntrega(),
+            'telefono_contacto' => $pedido->getTelefonoContacto(),
+            'notas' => $pedido->getNotas(),
         ];
     }
 
@@ -464,21 +464,13 @@ class PedidoDAO
         }
 
         $carrito_id = CarritoDAO::obtenerOCrearCarrito();
-        $totales    = CarritoDAO::totales($items);
+        $totales = CarritoDAO::totales($items);
 
-        $codigo          = trim((string) ($datos['codigo'] ?? ''));
+        $codigo = trim((string) ($datos['codigo'] ?? ''));
         $descuentoCodigo = 0.0;
 
         if ($codigo !== '') {
-            $lineas = [];
-            foreach ($items as $item) {
-                $lineas[] = [
-                    'precio_unitario' => (float) $item['precio_unitario_con_extras'],
-                    'cantidad'        => (int) $item['cantidad'],
-                ];
-            }
-
-            $resultadoCodigo = Oferta::descuentoCodigo($codigo, $totales['total'], $lineas);
+            $resultadoCodigo = Oferta::descuentoCodigo($codigo, $totales['total'], $items);
 
             if (!$resultadoCodigo['valido']) {
                 throw new Exception($resultadoCodigo['mensaje']);
@@ -487,18 +479,18 @@ class PedidoDAO
             $descuentoCodigo = (float) $resultadoCodigo['descuento'];
         }
 
-        $total  = max(0, $totales['total'] - $descuentoCodigo);
+        $total = max(0, $totales['total'] - $descuentoCodigo);
         $factor = $totales['total'] > 0 ? ($total / $totales['total']) : 1;
 
         $baseImponible = 0.0;
-        $ivaTotal      = 0.0;
+        $ivaTotal = 0.0;
 
         foreach ($items as $item) {
             $baseImponible += (float) $item['base_linea'] * $factor;
-            $ivaTotal      += (float) $item['iva_linea'] * $factor;
+            $ivaTotal += (float) $item['iva_linea'] * $factor;
         }
 
-        $subtotal  = $totales['subtotal'];
+        $subtotal = $totales['subtotal'];
         $descuento = $totales['descuento'] + $descuentoCodigo;
 
         $metodoPago = (string) ($datos['metodo_pago'] ?? 'simulado');
@@ -521,8 +513,8 @@ class PedidoDAO
             );
 
             $direccion = (string) ($datos['direccion_entrega'] ?? '');
-            $telefono  = (string) ($datos['telefono_contacto'] ?? '');
-            $notas     = (string) ($datos['notas'] ?? '');
+            $telefono = (string) ($datos['telefono_contacto'] ?? '');
+            $notas = (string) ($datos['notas'] ?? '');
 
             $stmt->bind_param(
                 'idddddsssss',
@@ -557,13 +549,13 @@ class PedidoDAO
 
             foreach ($items as $item) {
                 $producto_id = !empty($item['producto_id']) ? (int) $item['producto_id'] : null;
-                $oferta_id   = !empty($item['oferta_id']) ? (int) $item['oferta_id'] : null;
-                $nombre      = (string) $item['nombre_producto'];
-                $precio      = (float) $item['precio_unitario_con_extras'];
-                $cantidad    = (int) $item['cantidad'];
-                $descLinea   = (float) $item['descuento'] * $factor;
-                $subLinea    = (float) $item['total_linea'] * $factor;
-                $ivaLinea    = (float) $item['iva_porcentaje'];
+                $oferta_id = !empty($item['oferta_id']) ? (int) $item['oferta_id'] : null;
+                $nombre = (string) $item['nombre_producto'];
+                $precio = (float) $item['precio_unitario_con_extras'];
+                $cantidad = (int) $item['cantidad'];
+                $descLinea = (float) $item['descuento'] * $factor;
+                $subLinea = (float) $item['total_linea'] * $factor;
+                $ivaLinea = (float) $item['iva_porcentaje'];
 
                 $stmtLinea->bind_param(
                     'iiisdiddd',
@@ -582,15 +574,18 @@ class PedidoDAO
                 $detalle_id = (int) $conexion->insert_id;
 
                 $mods = array_merge(
-                    array_map(function ($ing) { return [$ing, 'incluido']; }, $item['incluidos'] ?? []),
-                    array_map(function ($ing) { return [$ing, 'quitado']; }, $item['quitados'] ?? []),
-                    array_map(function ($ing) { return [$ing, 'añadido']; }, $item['extras'] ?? [])
+                    array_map(function ($ing) {
+                        return [$ing, 'incluido']; }, $item['incluidos'] ?? []),
+                    array_map(function ($ing) {
+                        return [$ing, 'quitado']; }, $item['quitados'] ?? []),
+                    array_map(function ($ing) {
+                        return [$ing, 'añadido']; }, $item['extras'] ?? [])
                 );
 
                 foreach ($mods as $mod) {
-                    $ing    = $mod[0];
+                    $ing = $mod[0];
                     $accion = $mod[1];
-                    $ingId  = !empty($ing['ingrediente_id']) ? (int) $ing['ingrediente_id'] : null;
+                    $ingId = !empty($ing['ingrediente_id']) ? (int) $ing['ingrediente_id'] : null;
                     $ingNom = (string) $ing['nombre_ingrediente'];
                     $ingPre = (float) $ing['precio_extra'];
                     $ingCan = (float) ($ing['cantidad'] ?? 1);
@@ -628,20 +623,20 @@ class PedidoDAO
     {
         $lineas = self::getDetalle($pedido_id);
 
-        $subtotal  = 0.0;
+        $subtotal = 0.0;
         $descuento = 0.0;
-        $base      = 0.0;
-        $iva       = 0.0;
-        $total     = 0.0;
+        $base = 0.0;
+        $iva = 0.0;
+        $total = 0.0;
 
         foreach ($lineas as $linea) {
-            $precio    = (float) $linea->getPrecioUnitario();
-            $cantidad  = (int) $linea->getCantidad();
+            $precio = (float) $linea->getPrecioUnitario();
+            $cantidad = (int) $linea->getCantidad();
             $descLinea = (float) $linea->getDescuento();
-            $ivaLinea  = (float) $linea->getIvaPorcentaje();
+            $ivaLinea = (float) $linea->getIvaPorcentaje();
 
             $totalLinea = max(0, ($precio * $cantidad) - $descLinea);
-            $baseLinea  = $totalLinea / (1 + ($ivaLinea / 100));
+            $baseLinea = $totalLinea / (1 + ($ivaLinea / 100));
 
             self::updateDetalle(
                 $linea->getId(),
@@ -652,19 +647,19 @@ class PedidoDAO
                 $ivaLinea
             );
 
-            $subtotal  += $precio * $cantidad;
+            $subtotal += $precio * $cantidad;
             $descuento += $descLinea;
-            $total     += $totalLinea;
-            $base      += $baseLinea;
-            $iva       += $totalLinea - $baseLinea;
+            $total += $totalLinea;
+            $base += $baseLinea;
+            $iva += $totalLinea - $baseLinea;
         }
 
         $totales = [
-            'subtotal'       => round($subtotal, 2),
-            'descuento'      => round($descuento, 2),
+            'subtotal' => round($subtotal, 2),
+            'descuento' => round($descuento, 2),
             'base_imponible' => round($base, 2),
-            'iva'            => round($iva, 2),
-            'total'          => round($total, 2),
+            'iva' => round($iva, 2),
+            'total' => round($total, 2),
         ];
 
         self::updateTotales(
