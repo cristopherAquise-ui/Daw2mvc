@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../dao/UsuarioDAO.php';
 require_once __DIR__ . '/../dao/PedidoDAO.php';
 require_once __DIR__ . '/../dao/CarritoDAO.php';
+require_once __DIR__ . '/../dao/OfertaDAO.php';
 
 class UsuarioController
 {
@@ -23,7 +24,7 @@ class UsuarioController
             exit;
         }
 
-        $email    = trim((string) ($_POST['email'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
 
         if ($email === '' || $password === '') {
@@ -49,9 +50,9 @@ class UsuarioController
         // Se guardan los datos básicos en la sesión y se renueva el id de sesión.
         session_regenerate_id(true);
         $_SESSION['usuario'] = [
-            'id'     => (int) $usuario->getId(),
+            'id' => (int) $usuario->getId(),
             'nombre' => $usuario->getNombre(),
-            'rol'    => $usuario->getRol(),
+            'rol' => $usuario->getRol(),
         ];
 
         CarritoDAO::vincularUsuario($usuario->getId());
@@ -79,15 +80,15 @@ class UsuarioController
             exit;
         }
 
-        $nombre    = trim((string) ($_POST['nombre'] ?? ''));
+        $nombre = trim((string) ($_POST['nombre'] ?? ''));
         $apellidos = trim((string) ($_POST['apellidos'] ?? ''));
-        $email     = trim((string) ($_POST['email'] ?? ''));
-        $password  = (string) ($_POST['password'] ?? '');
-        $telefono  = trim((string) ($_POST['telefono'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+        $telefono = trim((string) ($_POST['telefono'] ?? ''));
         $direccion = trim((string) ($_POST['direccion'] ?? ''));
-        $ciudad    = trim((string) ($_POST['ciudad'] ?? ''));
-        $cp        = trim((string) ($_POST['codigo_postal'] ?? ''));
-        $fechaNac  = trim((string) ($_POST['fecha_nacimiento'] ?? ''));
+        $ciudad = trim((string) ($_POST['ciudad'] ?? ''));
+        $cp = trim((string) ($_POST['codigo_postal'] ?? ''));
+        $fechaNac = trim((string) ($_POST['fecha_nacimiento'] ?? ''));
 
         if ($nombre === '' || $email === '' || $password === '') {
             $_SESSION['aviso'] = 'El nombre, el email y la contraseña son obligatorios.';
@@ -114,17 +115,17 @@ class UsuarioController
         }
 
         $id = UsuarioDAO::insert([
-            'nombre'           => $nombre,
-            'apellidos'        => $apellidos,
-            'email'            => $email,
-            'password'         => $password,
-            'telefono'         => $telefono,
-            'direccion'        => $direccion,
-            'ciudad'           => $ciudad,
-            'codigo_postal'    => $cp,
+            'nombre' => $nombre,
+            'apellidos' => $apellidos,
+            'email' => $email,
+            'password' => $password,
+            'telefono' => $telefono,
+            'direccion' => $direccion,
+            'ciudad' => $ciudad,
+            'codigo_postal' => $cp,
             'fecha_nacimiento' => $fechaNac,
-            'rol'              => 'usuario',
-            'activo'           => 1,
+            'rol' => 'usuario',
+            'activo' => 1,
         ]);
 
         if (!$id) {
@@ -136,9 +137,9 @@ class UsuarioController
         session_regenerate_id(true);
         $nuevo = UsuarioDAO::getById($id);
         $_SESSION['usuario'] = [
-            'id'     => (int) $nuevo->getId(),
+            'id' => (int) $nuevo->getId(),
             'nombre' => $nuevo->getNombre(),
-            'rol'    => $nuevo->getRol(),
+            'rol' => $nuevo->getRol(),
         ];
 
         CarritoDAO::vincularUsuario($id);
@@ -157,22 +158,28 @@ class UsuarioController
         exit;
     }
 
+
     public function panel()
     {
         $usuario = $this->usuarioActual();
 
-        $pedidos  = PedidoDAO::getByUsuario($usuario->getId());
+        $pedidos = PedidoDAO::getByUsuario($usuario->getId());
         $detalles = [];
+
         foreach ($pedidos as $pedido) {
             $detalles[$pedido->getId()] = PedidoDAO::getDetalleCompleto($pedido->getId());
         }
 
         $resumen = PedidoDAO::getResumenUsuario($usuario->getId());
-        $ultimo  = PedidoDAO::getUltimoByUsuario($usuario->getId());
+        $ultimo = PedidoDAO::getUltimoByUsuario($usuario->getId());
+
+        // obtener cupones
+        $cupones = OfertaDAO::getCuponesActivos();
 
         $vista = __DIR__ . '/../views/usuario/panel.php';
         include __DIR__ . '/../views/main.php';
     }
+
 
     public function actualizar()
     {
@@ -183,14 +190,14 @@ class UsuarioController
             exit;
         }
 
-        $nombre    = trim((string) ($_POST['nombre'] ?? ''));
+        $nombre = trim((string) ($_POST['nombre'] ?? ''));
         $apellidos = trim((string) ($_POST['apellidos'] ?? ''));
-        $email     = trim((string) ($_POST['email'] ?? ''));
-        $telefono  = trim((string) ($_POST['telefono'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $telefono = trim((string) ($_POST['telefono'] ?? ''));
         $direccion = trim((string) ($_POST['direccion'] ?? ''));
-        $ciudad    = trim((string) ($_POST['ciudad'] ?? ''));
-        $cp        = trim((string) ($_POST['codigo_postal'] ?? ''));
-        $fechaNac  = trim((string) ($_POST['fecha_nacimiento'] ?? ''));
+        $ciudad = trim((string) ($_POST['ciudad'] ?? ''));
+        $cp = trim((string) ($_POST['codigo_postal'] ?? ''));
+        $fechaNac = trim((string) ($_POST['fecha_nacimiento'] ?? ''));
 
         if ($nombre === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $_SESSION['aviso'] = 'El nombre y un email válido son obligatorios.';
@@ -205,24 +212,24 @@ class UsuarioController
         }
 
         UsuarioDAO::update($usuario->getId(), [
-            'nombre'           => $nombre,
-            'apellidos'        => $apellidos,
-            'email'            => $email,
-            'telefono'         => $telefono,
-            'direccion'        => $direccion,
-            'ciudad'           => $ciudad,
-            'codigo_postal'    => $cp,
+            'nombre' => $nombre,
+            'apellidos' => $apellidos,
+            'email' => $email,
+            'telefono' => $telefono,
+            'direccion' => $direccion,
+            'ciudad' => $ciudad,
+            'codigo_postal' => $cp,
             'fecha_nacimiento' => $fechaNac,
-            'rol'              => $usuario->getRol(),
-            'activo'           => $usuario->getActivo(),
+            'rol' => $usuario->getRol(),
+            'activo' => $usuario->getActivo(),
         ]);
 
         // Se refresca el usuario guardado en la sesión.
         $actual = UsuarioDAO::getById($usuario->getId());
         $_SESSION['usuario'] = [
-            'id'     => (int) $actual->getId(),
+            'id' => (int) $actual->getId(),
             'nombre' => $actual->getNombre(),
-            'rol'    => $actual->getRol(),
+            'rol' => $actual->getRol(),
         ];
         $_SESSION['aviso'] = 'Datos actualizados correctamente.';
 
@@ -249,9 +256,9 @@ class UsuarioController
         }
 
         $_SESSION['usuario'] = [
-            'id'     => (int) $usuario->getId(),
+            'id' => (int) $usuario->getId(),
             'nombre' => $usuario->getNombre(),
-            'rol'    => $usuario->getRol(),
+            'rol' => $usuario->getRol(),
         ];
         return $usuario;
     }

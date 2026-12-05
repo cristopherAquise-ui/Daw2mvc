@@ -36,6 +36,21 @@ class OfertaDAO
         return $ofertas;
     }
 
+    // obtener cupones disponibles 
+    public static function getCuponesActivos()
+    {
+        $cupones = [];
+
+        foreach (self::getActivas() as $oferta) {
+            if (!empty($oferta->getCodigo()) && $oferta->getAmbito() === 'pedido') {
+                $cupones[] = $oferta;
+            }
+        }
+
+        return $cupones;
+    }
+
+
     /**
      * Ofertas que afectan a un producto concreto (por producto o por categoría).
      */
@@ -123,8 +138,8 @@ class OfertaDAO
 
     public static function getAll(array $filtros = [])
     {
-        $where  = [];
-        $types  = '';
+        $where = [];
+        $types = '';
         $params = [];
 
         if (isset($filtros['id']) && $filtros['id'] !== '') {
@@ -170,8 +185,8 @@ class OfertaDAO
 
         $permitidos = ['id', 'nombre', 'tipo', 'ambito', 'valor', 'activa', 'fecha_inicio', 'fecha_fin'];
         $order = in_array($filtros['order'] ?? '', $permitidos, true) ? $filtros['order'] : 'id';
-        $dir   = strtoupper($filtros['dir'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
-        $sql  .= " ORDER BY $order $dir";
+        $dir = strtoupper($filtros['dir'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
+        $sql .= " ORDER BY $order $dir";
 
         $conexion = DataBase::connect();
         $consulta = $conexion->prepare($sql);
@@ -213,18 +228,18 @@ class OfertaDAO
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
 
-        $nombre          = (string) ($datos['nombre'] ?? '');
-        $descripcion     = (string) ($datos['descripcion'] ?? '');
-        $tipo            = (string) ($datos['tipo'] ?? 'descuento');
-        $ambito          = (string) ($datos['ambito'] ?? 'producto');
-        $categoria_id    = !empty($datos['categoria_id']) ? (int) $datos['categoria_id'] : null;
-        $valor           = isset($datos['valor']) && $datos['valor'] !== '' ? (float) $datos['valor'] : null;
-        $codigo          = !empty($datos['codigo']) ? (string) $datos['codigo'] : null;
+        $nombre = (string) ($datos['nombre'] ?? '');
+        $descripcion = (string) ($datos['descripcion'] ?? '');
+        $tipo = (string) ($datos['tipo'] ?? 'descuento');
+        $ambito = (string) ($datos['ambito'] ?? 'producto');
+        $categoria_id = !empty($datos['categoria_id']) ? (int) $datos['categoria_id'] : null;
+        $valor = isset($datos['valor']) && $datos['valor'] !== '' ? (float) $datos['valor'] : null;
+        $codigo = !empty($datos['codigo']) ? (string) $datos['codigo'] : null;
         $cantidad_minima = (int) ($datos['cantidad_minima'] ?? 1);
-        $importe_minimo  = (float) ($datos['importe_minimo'] ?? 0);
-        $fecha_inicio    = (string) ($datos['fecha_inicio'] ?? date('Y-m-d H:i:s'));
-        $fecha_fin       = !empty($datos['fecha_fin']) ? (string) $datos['fecha_fin'] : null;
-        $activa          = (int) ($datos['activa'] ?? 1);
+        $importe_minimo = (float) ($datos['importe_minimo'] ?? 0);
+        $fecha_inicio = (string) ($datos['fecha_inicio'] ?? date('Y-m-d H:i:s'));
+        $fecha_fin = !empty($datos['fecha_fin']) ? (string) $datos['fecha_fin'] : null;
+        $activa = (int) ($datos['activa'] ?? 1);
 
         $consulta->bind_param(
             'ssssidsidssi',
@@ -260,19 +275,19 @@ class OfertaDAO
              WHERE id = ?"
         );
 
-        $nombre          = (string) ($datos['nombre'] ?? '');
-        $descripcion     = (string) ($datos['descripcion'] ?? '');
-        $tipo            = (string) ($datos['tipo'] ?? 'descuento');
-        $ambito          = (string) ($datos['ambito'] ?? 'producto');
-        $categoria_id    = !empty($datos['categoria_id']) ? (int) $datos['categoria_id'] : null;
-        $valor           = isset($datos['valor']) && $datos['valor'] !== '' ? (float) $datos['valor'] : null;
-        $codigo          = !empty($datos['codigo']) ? (string) $datos['codigo'] : null;
+        $nombre = (string) ($datos['nombre'] ?? '');
+        $descripcion = (string) ($datos['descripcion'] ?? '');
+        $tipo = (string) ($datos['tipo'] ?? 'descuento');
+        $ambito = (string) ($datos['ambito'] ?? 'producto');
+        $categoria_id = !empty($datos['categoria_id']) ? (int) $datos['categoria_id'] : null;
+        $valor = isset($datos['valor']) && $datos['valor'] !== '' ? (float) $datos['valor'] : null;
+        $codigo = !empty($datos['codigo']) ? (string) $datos['codigo'] : null;
         $cantidad_minima = (int) ($datos['cantidad_minima'] ?? 1);
-        $importe_minimo  = (float) ($datos['importe_minimo'] ?? 0);
-        $fecha_inicio    = (string) ($datos['fecha_inicio'] ?? date('Y-m-d H:i:s'));
-        $fecha_fin       = !empty($datos['fecha_fin']) ? (string) $datos['fecha_fin'] : null;
-        $activa          = (int) ($datos['activa'] ?? 1);
-        $id              = (int) $id;
+        $importe_minimo = (float) ($datos['importe_minimo'] ?? 0);
+        $fecha_inicio = (string) ($datos['fecha_inicio'] ?? date('Y-m-d H:i:s'));
+        $fecha_fin = !empty($datos['fecha_fin']) ? (string) $datos['fecha_fin'] : null;
+        $activa = (int) ($datos['activa'] ?? 1);
+        $id = (int) $id;
 
         $consulta->bind_param(
             'ssssidsidssii',
@@ -396,19 +411,19 @@ class OfertaDAO
     public static function toArray(Oferta $oferta): array
     {
         return [
-            'id'              => (int) $oferta->getId(),
-            'nombre'          => $oferta->getNombre(),
-            'descripcion'     => $oferta->getDescripcion(),
-            'tipo'            => $oferta->getTipo(),
-            'ambito'          => $oferta->getAmbito(),
-            'categoria_id'    => $oferta->getCategoriaId() !== null ? (int) $oferta->getCategoriaId() : null,
-            'valor'           => $oferta->getValor() !== null ? (float) $oferta->getValor() : null,
-            'codigo'          => $oferta->getCodigo(),
+            'id' => (int) $oferta->getId(),
+            'nombre' => $oferta->getNombre(),
+            'descripcion' => $oferta->getDescripcion(),
+            'tipo' => $oferta->getTipo(),
+            'ambito' => $oferta->getAmbito(),
+            'categoria_id' => $oferta->getCategoriaId() !== null ? (int) $oferta->getCategoriaId() : null,
+            'valor' => $oferta->getValor() !== null ? (float) $oferta->getValor() : null,
+            'codigo' => $oferta->getCodigo(),
             'cantidad_minima' => (int) $oferta->getCantidadMinima(),
-            'importe_minimo'  => (float) $oferta->getImporteMinimo(),
-            'fecha_inicio'    => $oferta->getFechaInicio(),
-            'fecha_fin'       => $oferta->getFechaFin(),
-            'activa'          => (int) $oferta->getActiva(),
+            'importe_minimo' => (float) $oferta->getImporteMinimo(),
+            'fecha_inicio' => $oferta->getFechaInicio(),
+            'fecha_fin' => $oferta->getFechaFin(),
+            'activa' => (int) $oferta->getActiva(),
         ];
     }
 }

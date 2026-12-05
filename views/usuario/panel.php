@@ -17,7 +17,7 @@ $iniciales = strtoupper(substr($usuario->getNombre() ?? 'U', 0, 1) . substr($usu
             <div class="tarjeta-panel mb-4">
                 <div class="d-flex align-items-center gap-3 mb-3">
                     <div class="rounded-circle d-flex align-items-center justify-content-center"
-                         style="width:56px;height:56px;background:#f6d645;color:#000;font-weight:800;">
+                        style="width:56px;height:56px;background:#f6d645;color:#000;font-weight:800;">
                         <?= texto($iniciales) ?>
                     </div>
                     <div>
@@ -36,12 +36,70 @@ $iniciales = strtoupper(substr($usuario->getNombre() ?? 'U', 0, 1) . substr($usu
                 </div>
                 <div class="resumen-fila">
                     <span>Último estado</span>
-                    <strong class="text-white"><?= $resumen['ultimo'] ? texto(estadoPedido($resumen['ultimo'])) : '—' ?></strong>
+                    <strong
+                        class="text-white"><?= $resumen['ultimo'] ? texto(estadoPedido($resumen['ultimo'])) : '—' ?></strong>
                 </div>
                 <div class="resumen-fila">
                     <span>Rol</span>
                     <strong class="text-white"><?= $usuario->esAdmin() ? 'Administrador' : 'Cliente' ?></strong>
                 </div>
+            </div>
+
+            <!-- cupones disponibles -->
+            <div class="tarjeta-panel mb-4">
+                <h2 class="h5 mb-3">Mis cupones</h2>
+
+                <?php if (empty($cupones)): ?>
+                    <p class="text-secondary mb-0">
+                        No hay cupones disponibles actualmente.
+                    </p>
+                <?php else: ?>
+
+                    <p class="text-secondary small">
+                        Utiliza estos códigos en tu próximo pedido.
+                    </p>
+
+                    <?php foreach ($cupones as $cupon): ?>
+
+                        <div class="border border-secondary rounded-3 p-3 mb-3">
+
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <strong class="enlace-amarillo">
+                                    <?= texto($cupon->getCodigo()) ?>
+                                </strong>
+
+                                <span class="badge bg-warning text-dark">
+                                    <?= texto($cupon->etiqueta()) ?>
+                                </span>
+                            </div>
+
+                            <p class="text-light small mt-2 mb-2">
+                                <?= texto($cupon->getDescripcion()) ?>
+                            </p>
+
+                            <?php if ($cupon->getImporteMinimo() > 0): ?>
+                                <p class="text-secondary small mb-1">
+                                    Pedido mínimo:
+                                    <?= precio($cupon->getImporteMinimo()) ?>
+                                </p>
+                            <?php endif; ?>
+
+                            <?php if ($cupon->getFechaFin()): ?>
+                                <small class="text-secondary">
+                                    Válido hasta:
+                                    <?= fecha($cupon->getFechaFin()) ?>
+                                </small>
+                            <?php endif; ?>
+
+                        </div>
+
+                    <?php endforeach; ?>
+
+                    <a href="<?= url ?>?controller=carrito&action=index" class="btn boton-amarillo w-100">
+                        IR AL CARRITO
+                    </a>
+
+                <?php endif; ?>
             </div>
 
             <?php if ($ultimo): ?>
@@ -59,7 +117,7 @@ $iniciales = strtoupper(substr($usuario->getNombre() ?? 'U', 0, 1) . substr($usu
                         <span class="precio-carrito"><?= precio($ultimo->getTotal()) ?></span>
                     </div>
                     <a href="<?= url ?>?controller=pedido&action=detalle&id=<?= (int) $ultimo->getId() ?>"
-                       class="btn boton-amarillo w-100 mt-3">VER PEDIDO</a>
+                        class="btn boton-amarillo w-100 mt-3">VER PEDIDO</a>
                 </div>
             <?php endif; ?>
         </div>
@@ -74,42 +132,44 @@ $iniciales = strtoupper(substr($usuario->getNombre() ?? 'U', 0, 1) . substr($usu
                         <div>
                             <label for="nombre" class="form-label text-light texto-pequeno mb-1">Nombre *</label>
                             <input type="text" class="form-control campo-contacto" id="nombre" name="nombre"
-                                   value="<?= texto($usuario->getNombre()) ?>" required>
+                                value="<?= texto($usuario->getNombre()) ?>" required>
                         </div>
                         <div>
                             <label for="apellidos" class="form-label text-light texto-pequeno mb-1">Apellidos</label>
                             <input type="text" class="form-control campo-contacto" id="apellidos" name="apellidos"
-                                   value="<?= texto($usuario->getApellidos()) ?>">
+                                value="<?= texto($usuario->getApellidos()) ?>">
                         </div>
                         <div>
                             <label for="email" class="form-label text-light texto-pequeno mb-1">Email *</label>
                             <input type="email" class="form-control campo-contacto" id="email" name="email"
-                                   value="<?= texto($usuario->getEmail()) ?>" required>
+                                value="<?= texto($usuario->getEmail()) ?>" required>
                         </div>
                         <div>
                             <label for="telefono" class="form-label text-light texto-pequeno mb-1">Teléfono</label>
                             <input type="tel" class="form-control campo-contacto" id="telefono" name="telefono"
-                                   value="<?= texto($usuario->getTelefono()) ?>">
+                                value="<?= texto($usuario->getTelefono()) ?>">
                         </div>
                         <div class="ancho-completo">
                             <label for="direccion" class="form-label text-light texto-pequeno mb-1">Dirección</label>
                             <input type="text" class="form-control campo-contacto" id="direccion" name="direccion"
-                                   value="<?= texto($usuario->getDireccion()) ?>">
+                                value="<?= texto($usuario->getDireccion()) ?>">
                         </div>
                         <div>
                             <label for="ciudad" class="form-label text-light texto-pequeno mb-1">Ciudad</label>
                             <input type="text" class="form-control campo-contacto" id="ciudad" name="ciudad"
-                                   value="<?= texto($usuario->getCiudad()) ?>">
+                                value="<?= texto($usuario->getCiudad()) ?>">
                         </div>
                         <div>
-                            <label for="codigo_postal" class="form-label text-light texto-pequeno mb-1">Código postal</label>
-                            <input type="text" class="form-control campo-contacto" id="codigo_postal" name="codigo_postal"
-                                   value="<?= texto($usuario->getCodigoPostal()) ?>">
+                            <label for="codigo_postal" class="form-label text-light texto-pequeno mb-1">Código
+                                postal</label>
+                            <input type="text" class="form-control campo-contacto" id="codigo_postal"
+                                name="codigo_postal" value="<?= texto($usuario->getCodigoPostal()) ?>">
                         </div>
                         <div>
-                            <label for="fecha_nacimiento" class="form-label text-light texto-pequeno mb-1">Fecha de nacimiento</label>
-                            <input type="date" class="form-control campo-contacto" id="fecha_nacimiento" name="fecha_nacimiento"
-                                   value="<?= texto($usuario->getFechaNacimiento()) ?>">
+                            <label for="fecha_nacimiento" class="form-label text-light texto-pequeno mb-1">Fecha de
+                                nacimiento</label>
+                            <input type="date" class="form-control campo-contacto" id="fecha_nacimiento"
+                                name="fecha_nacimiento" value="<?= texto($usuario->getFechaNacimiento()) ?>">
                         </div>
                     </div>
 
@@ -139,7 +199,8 @@ $iniciales = strtoupper(substr($usuario->getNombre() ?? 'U', 0, 1) . substr($usu
 
                             <?php foreach (array_slice($lineas, 0, 2) as $fila): ?>
                                 <div class="pedido-linea small">
-                                    <span><?= (int) $fila['linea']->getCantidad() ?> × <?= texto($fila['linea']->getNombreProducto()) ?></span>
+                                    <span><?= (int) $fila['linea']->getCantidad() ?> ×
+                                        <?= texto($fila['linea']->getNombreProducto()) ?></span>
                                     <span><?= precio($fila['linea']->getSubtotal()) ?></span>
                                 </div>
                             <?php endforeach; ?>
@@ -147,7 +208,7 @@ $iniciales = strtoupper(substr($usuario->getNombre() ?? 'U', 0, 1) . substr($usu
                             <div class="d-flex justify-content-between align-items-center mt-2">
                                 <strong class="text-white"><?= precio($pedido->getTotal()) ?></strong>
                                 <a href="<?= url ?>?controller=pedido&action=detalle&id=<?= (int) $pedido->getId() ?>"
-                                   class="enlace-amarillo small">Ver detalle</a>
+                                    class="enlace-amarillo small">Ver detalle</a>
                             </div>
                         </div>
                     <?php endforeach; ?>
