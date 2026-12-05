@@ -133,6 +133,7 @@ class AdminApp {
       const guardarPedido = evento.target.closest("[data-guardar-pedido]");
       const guardarUsuario = evento.target.closest("[data-guardar-usuario]");
       const eliminarLinea = evento.target.closest("[data-eliminar-linea]");
+      const guardarLinea = evento.target.closest("[data-guardar-linea]");
       const estadoOferta = evento.target.closest("[data-estado-oferta]");
 
       if (editar) {
@@ -159,6 +160,12 @@ class AdminApp {
         this.eliminarLineaPedido(Number(eliminarLinea.dataset.eliminarLinea));
       }
 
+      if (eliminarLinea) {
+        this.eliminarLineaPedido(Number(eliminarLinea.dataset.eliminarLinea));
+      }
+      if (guardarLinea) {
+        this.guardarLineaPedido(Number(guardarLinea.dataset.guardarLinea));
+      }
       if (estadoOferta) {
         this.cambiarEstadoOferta(
           Number(estadoOferta.dataset.estadoOferta),
@@ -555,22 +562,66 @@ class AdminApp {
         contenedor.innerHTML = lineas
           .map(
             (linea) => `
-                    <div class="pedido-linea">
-                        <div>
-                            <strong class="text-white">${linea.cantidad} × ${this.escapar(linea.nombre_producto)}</strong>
-                            <div class="text-secondary small">
-                                ${this.formatearPrecio(linea.precio_unitario)} / unidad · IVA ${linea.iva_porcentaje}%
-                            </div>
-                            ${this.renderMods(linea.mods)}
-                        </div>
-                        <div class="text-end">
-                            <span class="text-white">${this.formatearPrecio(linea.subtotal)}</span>
-                            <div class="mt-1">
-                                <button type="button" class="boton-mini boton-mini--peligro"
-                                        data-eliminar-linea="${linea.id}">Quitar</button>
-                            </div>
-                        </div>
-                    </div>
+                    
+<div class="pedido-linea flex-column" data-linea-id="${linea.id}">
+
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <strong class="text-white">
+                ${this.escapar(linea.nombre_producto)}
+            </strong>
+
+            <div class="text-secondary small">
+                IVA ${linea.iva_porcentaje}%
+            </div>
+
+            ${this.renderMods(linea.mods)}
+        </div>
+
+        <strong class="text-white">
+            ${this.formatearPrecio(linea.subtotal)}
+        </strong>
+    </div>
+
+    <div class="row g-2">
+        <div class="col-12 col-md-4">
+            <label class="text-secondary small">Cantidad</label>
+            <input type="number" data-campo="cantidad"
+                   class="form-control campo-contacto"
+                   value="${linea.cantidad}" min="1" max="99">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="text-secondary small">Precio unidad (€)</label>
+            <input type="number" data-campo="precio"
+                   class="form-control campo-contacto"
+                   value="${Number(linea.precio_unitario).toFixed(2)}"
+                   min="0" step="0.01">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="text-secondary small">Descuento (€)</label>
+            <input type="number" data-campo="descuento"
+                   class="form-control campo-contacto"
+                   value="${Math.max(0, linea.precio_unitario * linea.cantidad - linea.subtotal).toFixed(2)}"
+                   min="0" step="0.01">
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="button" class="boton-mini"
+                data-guardar-linea="${linea.id}">
+            Guardar
+        </button>
+
+        <button type="button" class="boton-mini boton-mini--peligro"
+                data-eliminar-linea="${linea.id}">
+            Quitar
+        </button>
+    </div>
+
+</div>
+
                 `,
           )
           .join("");
@@ -647,6 +698,72 @@ class AdminApp {
 
       this.avisar(
         "Producto añadido. Nuevo total: " +
+          this.formatearPrecio(resultado.totales.total),
+      );
+
+      if (this.pedidoDetalleActual === pedidoId) {
+        await this.verDetallePedido(pedidoId);
+      }
+
+      await this.cargarPedidos();
+    } catch (error) {
+      this.avisar(error.message, true);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  // guardar linea pedido
+  async guardarLineaPedido(idLinea) {
+    const fila = document.querySelector('[data-linea-id="' + idLinea + '"]');
+
+    if (!fila) {
+      return;
+    }
+
+    const campoCantidad = fila.querySelector('[data-campo="cantidad"]');
+    const campoPrecio = fila.querySelector('[data-campo="precio"]');
+    const campoDescuento = fila.querySelector('[data-campo="descuento"]');
+
+    const cantidad = Number(campoCantidad.value);
+    const precio = Number(campoPrecio.value);
+    const descuento = Number(campoDescuento.value);
+
+    // validar campos
+    if (
+      campoCantidad.value === "" ||
+      campoPrecio.value === "" ||
+      campoDescuento.value === "" ||
+      !Number.isInteger(cantidad) ||
+      cantidad < 1 ||
+      cantidad > 99 ||
+      !Number.isFinite(precio) ||
+      precio < 0 ||
+      !Number.isFinite(descuento) ||
+      descuento < 0 ||
+      descuento > precio * cantidad
+    ) {
+      this.avisar("Revisa la cantidad, el precio y el descuento.", true);
+      return;
+    }
+
+    const pedidoId = this.pedidoDetalleActual;
+    const boton = fila.querySelector("[data-guardar-linea]");
+    boton.disabled = true;
+
+    try {
+      const resultado = await this.api.put(
+        "pedidoDetalle",
+        {
+          cantidad: cantidad,
+          precio_unitario: precio,
+          descuento: descuento,
+        },
+        { id: idLinea },
+      );
+
+      this.avisar(
+        "Producto actualizado. Nuevo total: " +
           this.formatearPrecio(resultado.totales.total),
       );
 

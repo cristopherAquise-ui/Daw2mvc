@@ -369,6 +369,7 @@ class ApiController
         }
 
 
+
         if ($metodo === 'PUT') {
             $id = $this->id();
             $linea = $id > 0 ? PedidoDAO::getDetalleById($id) : null;
@@ -378,17 +379,74 @@ class ApiController
             }
 
             $datos = $this->body();
-            $cantidad = max(1, (int) ($datos['cantidad'] ?? $linea->getCantidad()));
-            $precio = (float) ($datos['precio_unitario'] ?? $linea->getPrecioUnitario());
-            $descuento = (float) ($datos['descuento'] ?? $linea->getDescuento());
-            $iva = (float) ($datos['iva_porcentaje'] ?? $linea->getIvaPorcentaje());
-            $subtotal = max(0, ($precio * $cantidad) - $descuento);
 
-            PedidoDAO::updateDetalle($id, $cantidad, $precio, $descuento, $subtotal, $iva);
+            $cantidad = filter_var(
+                $datos['cantidad'] ?? $linea->getCantidad(),
+                FILTER_VALIDATE_INT
+            );
+
+            $precio = filter_var(
+                $datos['precio_unitario'] ?? $linea->getPrecioUnitario(),
+                FILTER_VALIDATE_FLOAT
+            );
+
+            $descuentoAnterior = max(0, round(
+                ($linea->getPrecioUnitario() * $linea->getCantidad())
+                - $linea->getSubtotal(),
+                2
+            ));
+
+            $descuento = filter_var(
+                $datos['descuento'] ?? $descuentoAnterior,
+                FILTER_VALIDATE_FLOAT
+            );
+
+            // validar cantidad
+            if ($cantidad === false || $cantidad < 1 || $cantidad > 99) {
+                $this->error('Cantidad no válida.', 422);
+            }
+
+            // validar precio
+            if ($precio === false || !is_finite($precio) || $precio < 0) {
+                $this->error('Precio no válido.', 422);
+            }
+
+            // validar descuento
+            if ($descuento === false || !is_finite($descuento) || $descuento < 0) {
+                $this->error('Descuento no válido.', 422);
+            }
+
+            $precio = round($precio, 2);
+            $descuento = round($descuento, 2);
+            $importe = round($precio * $cantidad, 2);
+
+            if ($importe > 99999999.99) {
+                $this->error('Importe demasiado elevado.', 422);
+            }
+
+            if ($descuento > $importe) {
+                $this->error('El descuento supera el importe del producto.', 422);
+            }
+
+            $iva = (float) $linea->getIvaPorcentaje();
+            $subtotal = round($importe - $descuento, 2);
+
+            // actualizar linea
+            PedidoDAO::updateDetalle(
+                $id,
+                $cantidad,
+                $precio,
+                $descuento,
+                $subtotal,
+                $iva
+            );
+
+            // recalcular pedido
             $totales = PedidoDAO::recalcular($linea->getPedidoId());
 
             $this->ok(['totales' => $totales]);
         }
+
 
         if ($metodo === 'DELETE') {
             $id = $this->id();
