@@ -579,6 +579,39 @@
             </div>
         </form>
 
+        <!-- historial usuario -->
+        <div id="panel-historial-usuario" class="tarjeta-panel mb-4" hidden>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 id="titulo-historial-usuario" class="h6 text-white mb-0">
+                    Historial de pedidos
+                </h3>
+
+                <button type="button" class="btn boton-volver" id="cerrar-historial-usuario">
+                    CERRAR
+                </button>
+            </div>
+
+            <p id="resumen-historial-usuario" class="text-secondary small"></p>
+
+            <div class="admin-tabla-wrap">
+                <table class="admin-tabla">
+                    <thead>
+                        <tr>
+                            <th>Pedido</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                            <th>Pago</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tabla-historial-usuario"></tbody>
+                </table>
+            </div>
+
+        </div>
+
         <div class="admin-tabla-wrap">
             <table class="admin-tabla">
                 <thead>

@@ -20,6 +20,7 @@ class AdminApp {
     };
     this.usuariosTodos = [];
     this.pedidoDetalleActual = 0;
+    this.solicitudHistorial = 0;
 
     this.estadosPedido = [
       "pendiente",
@@ -57,6 +58,14 @@ class AdminApp {
   }
 
   enlazarEventos() {
+    // cerrar historial
+    document
+      .getElementById("cerrar-historial-usuario")
+      .addEventListener("click", () => {
+        this.solicitudHistorial++;
+        document.getElementById("panel-historial-usuario").hidden = true;
+      });
+
     // enviar producto
     document
       .getElementById("form-anadir-producto")
@@ -132,6 +141,9 @@ class AdminApp {
       const detalle = evento.target.closest("[data-detalle-pedido]");
       const guardarPedido = evento.target.closest("[data-guardar-pedido]");
       const guardarUsuario = evento.target.closest("[data-guardar-usuario]");
+      const historialUsuario = evento.target.closest(
+        "[data-historial-usuario]",
+      );
       const eliminarLinea = evento.target.closest("[data-eliminar-linea]");
       const guardarLinea = evento.target.closest("[data-guardar-linea]");
       const estadoOferta = evento.target.closest("[data-estado-oferta]");
@@ -155,14 +167,15 @@ class AdminApp {
       if (guardarUsuario) {
         this.guardarUsuario(Number(guardarUsuario.dataset.guardarUsuario));
       }
-
+      if (historialUsuario) {
+        this.verHistorialUsuario(
+          Number(historialUsuario.dataset.historialUsuario),
+        );
+      }
       if (eliminarLinea) {
         this.eliminarLineaPedido(Number(eliminarLinea.dataset.eliminarLinea));
       }
 
-      if (eliminarLinea) {
-        this.eliminarLineaPedido(Number(eliminarLinea.dataset.eliminarLinea));
-      }
       if (guardarLinea) {
         this.guardarLineaPedido(Number(guardarLinea.dataset.guardarLinea));
       }
@@ -847,12 +860,68 @@ class AdminApp {
                 <td>${this.formatearFecha(usuario.fecha_registro)}</td>
                 <td class="acciones">
                     <button type="button" class="boton-mini" data-guardar-usuario="${usuario.id}">Guardar</button>
+                    <button type="button" class="boton-mini"
+                          data-historial-usuario="${usuario.id}">
+                        Historial
+                    </button>
                     <button type="button" class="boton-mini boton-mini--peligro" data-eliminar="usuario" data-id="${usuario.id}">Desactivar</button>
                 </td>
             </tr>
         `,
       )
       .join("");
+  }
+
+  // consultar historial usuario
+  async verHistorialUsuario(id) {
+    const solicitud = ++this.solicitudHistorial;
+
+    try {
+      const pedidos = await this.api.get("usuarioPedidos", { id });
+      if (solicitud !== this.solicitudHistorial) {
+        return;
+      }
+
+      const panel = document.getElementById("panel-historial-usuario");
+      const cuerpo = document.getElementById("tabla-historial-usuario");
+
+      document.getElementById("titulo-historial-usuario").textContent =
+        "Historial de " + this.nombreUsuario(id);
+
+      document.getElementById("resumen-historial-usuario").textContent =
+        "Pedidos realizados: " + pedidos.length;
+
+      // mostrar pedidos
+      if (pedidos.length === 0) {
+        cuerpo.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-secondary">
+                        Este usuario todavía no tiene pedidos.
+                    </td>
+                </tr>
+            `;
+      } else {
+        cuerpo.innerHTML = pedidos
+          .map(
+            (pedido) => `
+                <tr>
+                    <td>#${pedido.id}</td>
+                    <td>${this.formatearFecha(pedido.fecha_pedido)}</td>
+                    <td>${this.escapar(pedido.estado)}</td>
+                    <td>${this.escapar(pedido.estado_pago)}</td>
+                    <td>${this.formatearPrecio(pedido.total)}</td>
+                </tr>
+            `,
+          )
+          .join("");
+      }
+
+      panel.hidden = false;
+    } catch (error) {
+      if (solicitud === this.solicitudHistorial) {
+        this.avisar(error.message, true);
+      }
+    }
   }
 
   async guardarUsuario(id) {
