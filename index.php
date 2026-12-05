@@ -8,10 +8,17 @@
 include_once("config/parameters.php");
 include_once("helpers/formato.php");
 
-// La sesión guarda el usuario, el carrito y los avisos entre páginas.
+$controllerParam = $_GET['controller'] ?? '';
+$esApi = is_string($controllerParam) && strcasecmp($controllerParam, 'api') === 0;
+
+if ($esApi) {
+    session_name('StarBitesAdmin');
+    ini_set('session.use_strict_mode', '1');
+}
+
 session_set_cookie_params([
     'lifetime' => 0,
-    'path'     => '/',
+    'path'     => $esApi ? parse_url(url, PHP_URL_PATH) : '/',
     'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
     'httponly' => true,
     'samesite' => 'Lax',
@@ -34,12 +41,10 @@ function showError($codigo, $mensaje)
 }
 
 // Si no se indica controlador, se carga el de por defecto.
-if (!isset($_GET['controller']) || $_GET['controller'] === '') {
+if ($controllerParam === '') {
     header("Location: " . url . "?controller=" . default_controller);
     exit;
 }
-
-$controllerParam = $_GET['controller'];
 
 // ucfirst pone la primera letra en mayúscula: ?controller=usuario -> UsuarioController
 $nombre_controller = ucfirst($controllerParam) . "Controller";
@@ -67,7 +72,7 @@ if (!is_callable([$controller, $action])) {
 }
 
 // La API responde siempre en JSON.
-if ($controllerParam === 'api') {
+if ($esApi) {
     header("Content-Type: application/json; charset=utf-8");
 }
 

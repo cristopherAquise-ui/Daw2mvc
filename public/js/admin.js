@@ -6,9 +6,10 @@
  * sin recargar la página.
  */
 class AdminApp {
-  constructor(config) {
-    this.api = new Api(config.url);
-    this.almacen = new Almacen();
+  constructor(panel, api, almacen) {
+    this.panel = panel;
+    this.api = api;
+    this.almacen = almacen;
     this.vista = "resumen";
     this.datos = {
       productos: [],
@@ -130,12 +131,12 @@ class AdminApp {
         formulario.addEventListener("submit", (evento) => {
           evento.preventDefault();
           this.guardarFiltros(formulario);
-          cargar();
+          cargar().catch((error) => this.avisar(error.message, true));
         });
       }
     });
 
-    document.addEventListener("click", (evento) => {
+    this.panel.addEventListener("click", (evento) => {
       const editar = evento.target.closest("[data-editar]");
       const eliminar = evento.target.closest("[data-eliminar]");
       const detalle = evento.target.closest("[data-detalle-pedido]");
@@ -1285,20 +1286,117 @@ class AdminApp {
   }
 
   avisar(mensaje, error = false) {
-    const caja = document.getElementById("admin-aviso");
-
-    if (!caja) {
+    if (!this.panel.isConnected) {
       return;
     }
 
+    const caja = this.panel.querySelector("#admin-aviso");
     caja.textContent = mensaje;
     caja.className = "alert " + (error ? "alert-danger" : "alert-warning");
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.STARBITES) {
-    const app = new AdminApp(window.STARBITES);
+class SesionAdmin {
+  constructor(contenido) {
+    this.contenido = contenido;
+    this.url = contenido.dataset.url;
+    this.api = new Api(this.url);
+    this.almacen = new Almacen();
+    this.acceso = document.getElementById("acceso-admin");
+    this.formulario = document.getElementById("form-login-admin");
+    this.aviso = document.getElementById("aviso-acceso-admin");
+    this.plantilla = document.getElementById("plantilla-admin");
+    this.peticionesPanel = null;
+  }
+
+  async iniciar() {
+    this.formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      this.entrar();
+    });
+
+    try {
+      const { usuario } = await this.api.get("sesion");
+      this.mostrarPanel(usuario);
+    } catch (error) {
+      const sesionAnterior = this.almacen.leer("sesion", null, false);
+      const sinSesionAnterior = error.estado === 401 && !sesionAnterior;
+      this.mostrarAcceso(sinSesionAnterior ? "" : error.message);
+    }
+  }
+
+  async entrar() {
+    const boton = this.formulario.querySelector('button[type="submit"]');
+    if (boton.disabled) {
+      return;
+    }
+
+    boton.disabled = true;
+    const datos = new FormData(this.formulario);
+
+    try {
+      const { usuario } = await this.api.post("loginAdmin", {
+        email: datos.get("email"),
+        password: datos.get("password"),
+      });
+      this.mostrarPanel(usuario);
+    } catch (error) {
+      this.mostrarAcceso(error.message);
+    } finally {
+      this.formulario.elements.password.value = "";
+      boton.disabled = false;
+    }
+  }
+
+  mostrarPanel(usuario) {
+    this.almacen.guardar("sesion", usuario, false);
+    this.formulario.reset();
+    this.acceso.hidden = true;
+    this.contenido.replaceChildren(this.plantilla.content.cloneNode(true));
+
+    const panel = this.contenido.firstElementChild;
+    panel.querySelector("#nombre-admin").textContent = usuario.nombre;
+    panel.querySelector("#titulo-panel-admin").focus();
+
+    this.peticionesPanel = new AbortController();
+    const apiPanel = new Api(this.url, {
+      signal: this.peticionesPanel.signal,
+      sinPermiso: (mensaje) => this.mostrarAcceso(mensaje),
+    });
+    const app = new AdminApp(panel, apiPanel, this.almacen);
+    const boton = panel.querySelector("#cerrar-sesion-admin");
+    boton.addEventListener("click", () => this.salir(boton, app));
     app.iniciar();
+  }
+
+  mostrarAcceso(mensaje = "") {
+    this.peticionesPanel?.abort();
+    this.peticionesPanel = null;
+    this.contenido.replaceChildren();
+    this.almacen.borrar("sesion", false);
+    this.aviso.textContent = mensaje;
+    this.aviso.hidden = mensaje === "";
+    this.acceso.hidden = false;
+    this.formulario.hidden = false;
+    this.formulario.elements.email.focus();
+  }
+
+  async salir(boton, app) {
+    boton.disabled = true;
+    try {
+      await this.api.post("logoutAdmin", {});
+      this.mostrarAcceso();
+    } catch (error) {
+      app.avisar(error.message, true);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const contenido = document.getElementById("contenido-admin");
+  if (contenido) {
+    new SesionAdmin(contenido).iniciar();
   }
 });

@@ -16,23 +16,57 @@ class ApiController
         $this->error('Indica una acción de la API.', 404);
     }
 
+    public function loginAdmin()
+    {
+        $this->requirePostJson();
+
+        $datos = $this->body();
+        $email = $datos['email'] ?? null;
+        $password = $datos['password'] ?? null;
+
+        if (
+            !is_string($email) ||
+            !filter_var(trim($email), FILTER_VALIDATE_EMAIL) ||
+            !is_string($password) ||
+            $password === ''
+        ) {
+            $this->error('Introduce un correo y una contraseña válidos.', 422);
+        }
+
+        $usuario = UsuarioDAO::getByEmail(trim($email));
+
+        if (!$usuario || !password_verify($password, $usuario->getPassword())) {
+            $this->error('El correo o la contraseña no son correctos.', 401);
+        }
+
+        if (!$usuario->estaActivo() || !$usuario->esAdmin()) {
+            $this->error('Esta cuenta no puede acceder a administración.', 403);
+        }
+
+        if (!session_regenerate_id(true)) {
+            $this->error('No se pudo iniciar la sesión.', 500);
+        }
+
+        $_SESSION['admin_id'] = (int) $usuario->getId();
+        $this->ok($this->datosSesionAdmin($usuario));
+    }
+
     public function sesion()
     {
-        $usuario = $this->usuarioSesion();
-
-        if (!$usuario) {
-            $this->error('No autenticado.', 401);
+        if ($this->method() !== 'GET') {
+            header('Allow: GET');
+            $this->error('Método no permitido.', 405);
         }
 
-        $actual = UsuarioDAO::getById((int) $usuario['id']);
+        $this->ok($this->datosSesionAdmin($this->requireAdmin()));
+    }
 
-        if (!$actual) {
-            $this->error('No autenticado.', 401);
-        }
+    public function logoutAdmin()
+    {
+        $this->requirePostJson();
 
-        $this->ok([
-            'usuario' => UsuarioDAO::toArray($actual),
-        ]);
+        unset($_SESSION['admin_id']);
+        $this->ok();
     }
 
     public function resumen()
@@ -486,7 +520,7 @@ class ApiController
 
     public function usuarios()
     {
-        $this->requireAdmin();
+        $adminId = (int) $this->requireAdmin()->getId();
         $metodo = $this->method();
 
         if ($metodo === 'GET') {
@@ -507,7 +541,7 @@ class ApiController
             $activo = array_key_exists('activo', $datos) ? (int) $datos['activo'] : (int) $actual->getActivo();
             $activo = $activo === 1 ? 1 : 0;
 
-            if ($id === (int) $this->usuarioId() && ($activo === 0 || $rol !== 'admin')) {
+            if ($id === $adminId && ($activo === 0 || $rol !== 'admin')) {
                 $this->error('No puedes desactivar tu propia cuenta ni quitarte el rol de administrador.', 409);
             }
 
@@ -520,7 +554,7 @@ class ApiController
         if ($metodo === 'DELETE') {
             $id = $this->id();
 
-            if ($id === (int) $this->usuarioId()) {
+            if ($id === $adminId) {
                 $this->error('No puedes desactivar tu propia cuenta.', 409);
             }
 
@@ -589,16 +623,54 @@ class ApiController
         }
     }
 
-    private function requireAdmin(): void
+    private function datosSesionAdmin(Usuario $usuario): array
     {
-        $usuario = $this->usuarioSesion();
+        return [
+            'usuario' => [
+                'id' => (int) $usuario->getId(),
+                'nombre' => $usuario->getNombre(),
+            ],
+        ];
+    }
 
-        if (!$usuario) {
+    private function requireAdmin(): Usuario
+    {
+        $id = (int) ($_SESSION['admin_id'] ?? 0);
+
+        if ($id <= 0) {
             $this->error('No autenticado.', 401);
         }
 
-        if (($usuario['rol'] ?? '') !== 'admin') {
-            $this->error('No tienes permisos de administrador.', 403);
+        $usuario = UsuarioDAO::getById($id);
+
+        if (!$usuario || !$usuario->estaActivo() || !$usuario->esAdmin()) {
+            unset($_SESSION['admin_id']);
+            $this->error('Esta cuenta no puede acceder a administración.', 403);
+        }
+
+        if (in_array($this->method(), ['POST', 'PUT', 'DELETE'], true)) {
+            $this->requireJson();
+        }
+
+        return $usuario;
+    }
+
+    private function requirePostJson(): void
+    {
+        if ($this->method() !== 'POST') {
+            header('Allow: POST');
+            $this->error('Método no permitido.', 405);
+        }
+
+        $this->requireJson();
+    }
+
+    private function requireJson(): void
+    {
+        $tipo = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+
+        if ($tipo !== 'application/json') {
+            $this->error('Envía los datos en JSON.', 415);
         }
     }
 
@@ -655,16 +727,5 @@ class ApiController
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok' => false, 'error' => $mensaje], JSON_UNESCAPED_UNICODE);
         exit;
-    }
-
-    private function usuarioSesion(): ?array
-    {
-        return $_SESSION['usuario'] ?? null;
-    }
-
-    private function usuarioId(): int
-    {
-        $usuario = $this->usuarioSesion();
-        return $usuario ? (int) $usuario['id'] : 0;
     }
 }

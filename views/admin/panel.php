@@ -1,15 +1,44 @@
+<section id="acceso-admin" class="row justify-content-center my-5" aria-labelledby="titulo-acceso-admin">
+    <div class="col-12 col-md-8 col-lg-5">
+        <div class="tarjeta-formulario">
+            <h1 id="titulo-acceso-admin" class="pagina-titulo h3 mb-3">Acceso a administración</h1>
+            <p id="aviso-acceso-admin" class="alert alert-danger" role="status" hidden></p>
+
+            <form id="form-login-admin" action="<?= url ?>?controller=api&amp;action=loginAdmin" method="post" hidden>
+                <div class="mb-3">
+                    <label for="email-admin" class="form-label text-light">Correo electrónico</label>
+                    <input type="email" id="email-admin" name="email" class="form-control campo-contacto"
+                           autocomplete="username" required>
+                </div>
+                <div class="mb-4">
+                    <label for="password-admin" class="form-label text-light">Contraseña</label>
+                    <input type="password" id="password-admin" name="password" class="form-control campo-contacto"
+                           autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn boton-amarillo w-100">ENTRAR</button>
+            </form>
+
+            <noscript>Activa JavaScript para acceder al panel de administración.</noscript>
+        </div>
+    </div>
+</section>
+
+<div id="contenido-admin" data-url="<?= texto(url) ?>"></div>
+
+<template id="plantilla-admin">
 <div class="container-fluid my-4 px-3 px-lg-4">
     <div class="pagina-cabecera d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
         <div>
             <span class="etiqueta-categoria">ADMINISTRACIÓN</span>
-            <h1 class="pagina-titulo h2 mt-2 mb-1">Panel de control</h1>
+            <h1 id="titulo-panel-admin" class="pagina-titulo h2 mt-2 mb-1" tabindex="-1">Panel de control</h1>
             <p class="pagina-subtitulo">
                 Gestiona la carta, las ofertas, los pedidos y los usuarios de Star Bites.
             </p>
+            <p id="nombre-admin" class="small text-light mb-0"></p>
         </div>
         <div class="d-flex gap-2">
             <a href="<?= url ?>?controller=carta" class="btn boton-volver">VER WEB</a>
-            <a href="<?= url ?>?controller=usuario&action=logout" class="btn boton-volver">CERRAR SESIÓN</a>
+            <button type="button" class="btn boton-volver" id="cerrar-sesion-admin">CERRAR SESIÓN</button>
         </div>
     </div>
 
@@ -631,11 +660,7 @@
     </section>
 </div>
 
-<script>
-    window.STARBITES = {
-        url: <?= json_encode(url, JSON_UNESCAPED_SLASHES) ?>,
-        usuario: <?= json_encode($usuario->getNombreCompleto(), JSON_UNESCAPED_UNICODE) ?>
-    };
-</script>
+</template>
+
 <script src="<?= url ?>public/js/api.js"></script>
 <script src="<?= url ?>public/js/admin.js"></script>

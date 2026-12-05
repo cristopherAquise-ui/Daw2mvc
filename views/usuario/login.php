@@ -28,6 +28,9 @@
                     ¿Todavía no tienes cuenta?
                     <a href="<?= url ?>?controller=usuario&action=registro" class="enlace-amarillo">Regístrate</a>
                 </p>
+                <p class="text-center mt-3 mb-0">
+                    <a href="<?= url ?>?controller=admin" class="enlace-amarillo">Acceso a administración</a>
+                </p>
             </div>
 
             <p class="form-texto text-center mt-3 mb-0">

@@ -6,8 +6,10 @@
  * pueda mostrarlos.
  */
 class Api {
-    constructor(baseUrl) {
+    constructor(baseUrl, { signal, sinPermiso } = {}) {
         this.baseUrl = baseUrl;
+        this.signal = signal;
+        this.sinPermiso = sinPermiso;
     }
 
     construirUrl(accion, params) {
@@ -31,7 +33,7 @@ class Api {
 
         const cabeceras = { Accept: 'application/json' };
 
-        if (cuerpo !== null) {
+        if (metodo !== 'GET') {
             cabeceras['Content-Type'] = 'application/json';
         }
 
@@ -39,6 +41,7 @@ class Api {
             method: metodo,
             headers: cabeceras,
             credentials: 'same-origin',
+            signal: this.signal,
             body: cuerpo !== null ? JSON.stringify(cuerpo) : undefined
         });
 
@@ -50,9 +53,18 @@ class Api {
             datos = null;
         }
 
+        if (this.signal?.aborted) {
+            throw new DOMException('Petición cancelada.', 'AbortError');
+        }
+
         if (!respuesta.ok || !datos || datos.ok !== true) {
             const mensaje = datos && datos.error ? datos.error : 'No se ha podido completar la operación.';
-            throw new Error(mensaje);
+            const error = new Error(mensaje);
+            error.estado = respuesta.status;
+            if (respuesta.status === 401 || respuesta.status === 403) {
+                this.sinPermiso?.(mensaje);
+            }
+            throw error;
         }
 
         return datos.data;
