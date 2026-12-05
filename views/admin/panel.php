@@ -182,8 +182,14 @@
             <table class="admin-tabla">
                 <thead>
                     <tr>
-                        <th>ID</th><th>Nombre</th><th>Categoría</th><th>Precio</th>
-                        <th>IVA</th><th>Activo</th><th>Destacado</th><th>Acciones</th>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>IVA</th>
+                        <th>Activo</th>
+                        <th>Destacado</th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="tabla-productos"></tbody>
@@ -237,7 +243,14 @@
         <div class="admin-tabla-wrap">
             <table class="admin-tabla">
                 <thead>
-                    <tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>Orden</th><th>Activa</th><th>Acciones</th></tr>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Orden</th>
+                        <th>Activa</th>
+                        <th>Acciones</th>
+                    </tr>
                 </thead>
                 <tbody id="tabla-categorias"></tbody>
             </table>
@@ -299,7 +312,15 @@
 
         <div class="admin-tabla-wrap">
             <table class="admin-tabla">
-                <thead><tr><th>ID</th><th>Nombre</th><th>Precio extra</th><th>Activo</th><th>Acciones</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Precio extra</th>
+                        <th>Activo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
                 <tbody id="tabla-ingredientes"></tbody>
             </table>
         </div>
@@ -418,7 +439,16 @@
         <div class="admin-tabla-wrap">
             <table class="admin-tabla">
                 <thead>
-                    <tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Ámbito</th><th>Valor</th><th>Código</th><th>Activa</th><th>Acciones</th></tr>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Ámbito</th>
+                        <th>Valor</th>
+                        <th>Código</th>
+                        <th>Activa</th>
+                        <th>Acciones</th>
+                    </tr>
                 </thead>
                 <tbody id="tabla-ofertas"></tbody>
             </table>
@@ -468,12 +498,51 @@
                 <button type="button" class="btn boton-volver" data-cancelar="pedido">CERRAR</button>
             </div>
             <div id="detalle-pedido-contenido"></div>
+
+            <!-- añadir producto -->
+            <hr class="linea-resumen">
+
+            <h3 class="h6 text-white mb-3">Añadir producto</h3>
+
+            <form id="form-anadir-producto" class="admin-form-grid">
+
+                <div>
+                    <label for="pedido-producto">Producto</label>
+
+                    <select id="pedido-producto" name="producto_id" class="form-select campo-contacto" required>
+                        <option value="">Selecciona un producto</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="pedido-cantidad">Cantidad</label>
+
+                    <input type="number" id="pedido-cantidad" name="cantidad" class="form-control campo-contacto"
+                        value="1" min="1" max="99" required>
+                </div>
+
+                <div class="ancho-completo">
+                    <button type="submit" class="btn boton-amarillo">
+                        AÑADIR PRODUCTO
+                    </button>
+                </div>
+
+            </form>
+
         </div>
 
         <div class="admin-tabla-wrap">
             <table class="admin-tabla">
                 <thead>
-                    <tr><th>ID</th><th>Fecha</th><th>Cliente</th><th>Estado</th><th>Pago</th><th>Total</th><th>Acciones</th></tr>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                        <th>Pago</th>
+                        <th>Total</th>
+                        <th>Acciones</th>
+                    </tr>
                 </thead>
                 <tbody id="tabla-pedidos"></tbody>
             </table>
@@ -513,7 +582,15 @@
         <div class="admin-tabla-wrap">
             <table class="admin-tabla">
                 <thead>
-                    <tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Activo</th><th>Alta</th><th>Acciones</th></tr>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Email</th>
+                        <th>Rol</th>
+                        <th>Activo</th>
+                        <th>Alta</th>
+                        <th>Acciones</th>
+                    </tr>
                 </thead>
                 <tbody id="tabla-usuarios"></tbody>
             </table>

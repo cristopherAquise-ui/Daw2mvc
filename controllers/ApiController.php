@@ -42,20 +42,20 @@ class ApiController
         $conexion = DataBase::connect();
 
         $productos = (int) $conexion->query("SELECT COUNT(*) FROM productos WHERE activo = 1")->fetch_row()[0];
-        $pedidos   = (int) $conexion->query("SELECT COUNT(*) FROM pedidos")->fetch_row()[0];
-        $usuarios  = (int) $conexion->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1")->fetch_row()[0];
-        $ofertas   = (int) $conexion->query("SELECT COUNT(*) FROM ofertas WHERE activa = 1")->fetch_row()[0];
-        $ventas    = (float) $conexion->query("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE estado <> 'cancelado'")->fetch_row()[0];
+        $pedidos = (int) $conexion->query("SELECT COUNT(*) FROM pedidos")->fetch_row()[0];
+        $usuarios = (int) $conexion->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1")->fetch_row()[0];
+        $ofertas = (int) $conexion->query("SELECT COUNT(*) FROM ofertas WHERE activa = 1")->fetch_row()[0];
+        $ventas = (float) $conexion->query("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE estado <> 'cancelado'")->fetch_row()[0];
         $pendientes = (int) $conexion->query("SELECT COUNT(*) FROM pedidos WHERE estado = 'pendiente'")->fetch_row()[0];
 
         $conexion->close();
 
         $this->ok([
-            'productos'  => $productos,
-            'pedidos'    => $pedidos,
-            'usuarios'   => $usuarios,
-            'ofertas'    => $ofertas,
-            'ventas'     => $ventas,
+            'productos' => $productos,
+            'pedidos' => $pedidos,
+            'usuarios' => $usuarios,
+            'ofertas' => $ofertas,
+            'ventas' => $ventas,
             'pendientes' => $pendientes,
         ]);
     }
@@ -277,15 +277,15 @@ class ApiController
 
             // Ajuste manual del descuento o del total final.
             if (array_key_exists('descuento', $datos) || array_key_exists('total', $datos)) {
-                $subtotal  = (float) $actual->getSubtotal();
+                $subtotal = (float) $actual->getSubtotal();
                 $descuento = array_key_exists('descuento', $datos) ? (float) $datos['descuento'] : (float) $actual->getDescuento();
-                $total     = array_key_exists('total', $datos) ? (float) $datos['total'] : max(0, $subtotal - $descuento);
+                $total = array_key_exists('total', $datos) ? (float) $datos['total'] : max(0, $subtotal - $descuento);
 
                 $baseActual = (float) $actual->getBaseImponible();
-                $ivaActual  = (float) $actual->getIva();
-                $tipoIva    = $baseActual > 0 ? ($ivaActual / $baseActual) : 0.10;
-                $base       = $total / (1 + $tipoIva);
-                $iva        = $total - $base;
+                $ivaActual = (float) $actual->getIva();
+                $tipoIva = $baseActual > 0 ? ($ivaActual / $baseActual) : 0.10;
+                $base = $total / (1 + $tipoIva);
+                $iva = $total - $base;
 
                 PedidoDAO::updateTotales($id, $subtotal, $descuento, $base, $iva, $total);
             }
@@ -316,42 +316,58 @@ class ApiController
         }
 
 
+
         if ($metodo === 'POST') {
             $datos = $this->body();
             $pedido_id = (int) ($datos['pedido_id'] ?? 0);
+            $producto_id = (int) ($datos['producto_id'] ?? 0);
+            $cantidad = filter_var(
+                $datos['cantidad'] ?? 1,
+                FILTER_VALIDATE_INT
+            );
 
-            if ($pedido_id <= 0) {
-                $this->error('Indica pedido_id.', 422);
+            // validar pedido
+            if ($pedido_id <= 0 || !PedidoDAO::getById($pedido_id)) {
+                $this->error('Pedido no encontrado.', 404);
             }
 
-            $producto = !empty($datos['producto_id']) ? ProductoDAO::getById((int) $datos['producto_id']) : null;
+            // validar producto
+            $producto = ProductoDAO::getById($producto_id);
 
-            $precio = isset($datos['precio_unitario']) && $datos['precio_unitario'] !== ''
-                ? (float) $datos['precio_unitario']
-                : ($producto ? (float) $producto->getPrecio() : 0.0);
+            if (!$producto || !$producto->getActivo()) {
+                $this->error('Producto no disponible.', 422);
+            }
 
-            $iva = isset($datos['iva_porcentaje']) && $datos['iva_porcentaje'] !== ''
-                ? (float) $datos['iva_porcentaje']
-                : ($producto ? (float) $producto->getIvaPorcentaje() : 10.0);
+            // validar cantidad
+            if ($cantidad === false || $cantidad < 1 || $cantidad > 99) {
+                $this->error('Cantidad no válida.', 422);
+            }
 
-            $cantidad = max(1, (int) ($datos['cantidad'] ?? 1));
-            $nombre   = (string) ($datos['nombre_producto'] ?? ($producto ? $producto->getNombre() : 'Producto'));
+            $precio = (float) $producto->getPrecio();
+            $iva = (float) $producto->getIvaPorcentaje();
 
+            // insertar producto
             $linea_id = PedidoDAO::insertDetalle([
-                'pedido_id'       => $pedido_id,
-                'producto_id'     => $producto ? $producto->getId() : null,
-                'oferta_id'       => null,
-                'nombre_producto' => $nombre,
+                'pedido_id' => $pedido_id,
+                'producto_id' => $producto_id,
+                'oferta_id' => null,
+                'nombre_producto' => $producto->getNombre(),
                 'precio_unitario' => $precio,
-                'cantidad'        => $cantidad,
-                'descuento'       => 0,
-                'subtotal'        => $precio * $cantidad,
-                'iva_porcentaje'  => $iva,
+                'cantidad' => $cantidad,
+                'descuento' => 0,
+                'subtotal' => $precio * $cantidad,
+                'iva_porcentaje' => $iva
             ]);
 
+            // recalcular pedido
             $totales = PedidoDAO::recalcular($pedido_id);
-            $this->ok(['id' => $linea_id, 'totales' => $totales], 201);
+
+            $this->ok([
+                'id' => $linea_id,
+                'totales' => $totales
+            ], 201);
         }
+
 
         if ($metodo === 'PUT') {
             $id = $this->id();
@@ -363,9 +379,9 @@ class ApiController
 
             $datos = $this->body();
             $cantidad = max(1, (int) ($datos['cantidad'] ?? $linea->getCantidad()));
-            $precio   = (float) ($datos['precio_unitario'] ?? $linea->getPrecioUnitario());
+            $precio = (float) ($datos['precio_unitario'] ?? $linea->getPrecioUnitario());
             $descuento = (float) ($datos['descuento'] ?? $linea->getDescuento());
-            $iva      = (float) ($datos['iva_porcentaje'] ?? $linea->getIvaPorcentaje());
+            $iva = (float) ($datos['iva_porcentaje'] ?? $linea->getIvaPorcentaje());
             $subtotal = max(0, ($precio * $cantidad) - $descuento);
 
             PedidoDAO::updateDetalle($id, $cantidad, $precio, $descuento, $subtotal, $iva);
@@ -483,17 +499,17 @@ class ApiController
             $linea = $fila['linea'];
 
             $datos[] = [
-                'id'              => (int) $linea->getId(),
-                'pedido_id'       => (int) $linea->getPedidoId(),
-                'producto_id'     => $linea->getProductoId() !== null ? (int) $linea->getProductoId() : null,
-                'oferta_id'       => $linea->getOfertaId() !== null ? (int) $linea->getOfertaId() : null,
+                'id' => (int) $linea->getId(),
+                'pedido_id' => (int) $linea->getPedidoId(),
+                'producto_id' => $linea->getProductoId() !== null ? (int) $linea->getProductoId() : null,
+                'oferta_id' => $linea->getOfertaId() !== null ? (int) $linea->getOfertaId() : null,
                 'nombre_producto' => $linea->getNombreProducto(),
                 'precio_unitario' => (float) $linea->getPrecioUnitario(),
-                'cantidad'        => (int) $linea->getCantidad(),
-                'descuento'       => (float) $linea->getDescuento(),
-                'subtotal'        => (float) $linea->getSubtotal(),
-                'iva_porcentaje'  => (float) $linea->getIvaPorcentaje(),
-                'mods'            => $fila['mods'],
+                'cantidad' => (int) $linea->getCantidad(),
+                'descuento' => (float) $linea->getDescuento(),
+                'subtotal' => (float) $linea->getSubtotal(),
+                'iva_porcentaje' => (float) $linea->getIvaPorcentaje(),
+                'mods' => $fila['mods'],
             ];
         }
 

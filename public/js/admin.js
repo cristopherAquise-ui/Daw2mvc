@@ -57,6 +57,14 @@ class AdminApp {
   }
 
   enlazarEventos() {
+    // enviar producto
+    document
+      .getElementById("form-anadir-producto")
+      .addEventListener("submit", (evento) => {
+        evento.preventDefault();
+        this.anadirProductoPedido(evento.target);
+      });
+
     document.querySelectorAll(".admin-tab").forEach((boton) => {
       boton.addEventListener("click", () =>
         this.activarVista(boton.dataset.vista),
@@ -508,6 +516,28 @@ class AdminApp {
     }
   }
 
+  // cargar productos disponibles
+  async cargarProductosParaPedido() {
+    const productos = await this.api.get("productos", {
+      activo: 1,
+      order: "nombre",
+    });
+
+    const select = document.getElementById("pedido-producto");
+
+    select.innerHTML = '<option value="">Selecciona un producto</option>';
+
+    productos.forEach((producto) => {
+      const opcion = document.createElement("option");
+
+      opcion.value = producto.id;
+      opcion.textContent =
+        producto.nombre + " - " + this.formatearPrecio(producto.precio);
+
+      select.appendChild(opcion);
+    });
+  }
+
   async verDetallePedido(id) {
     this.pedidoDetalleActual = id;
 
@@ -545,7 +575,8 @@ class AdminApp {
           )
           .join("");
       }
-
+      await this.cargarProductosParaPedido();
+      document.getElementById("form-anadir-producto").reset();
       document.getElementById("panel-pedido-detalle").hidden = false;
     } catch (error) {
       this.avisar(error.message, true);
@@ -585,6 +616,50 @@ class AdminApp {
         .join("") +
       "</ul>"
     );
+  }
+
+  // añadir producto pedido
+  async anadirProductoPedido(formulario) {
+    const productoId = Number(formulario.elements["producto_id"].value);
+    const cantidad = Number(formulario.elements["cantidad"].value);
+    const pedidoId = this.pedidoDetalleActual;
+    const boton = formulario.querySelector('button[type="submit"]');
+
+    if (
+      !pedidoId ||
+      !productoId ||
+      !Number.isInteger(cantidad) ||
+      cantidad < 1 ||
+      cantidad > 99
+    ) {
+      this.avisar("Selecciona un producto y una cantidad válida.", true);
+      return;
+    }
+
+    boton.disabled = true;
+
+    try {
+      const resultado = await this.api.post("pedidoDetalle", {
+        pedido_id: pedidoId,
+        producto_id: productoId,
+        cantidad: cantidad,
+      });
+
+      this.avisar(
+        "Producto añadido. Nuevo total: " +
+          this.formatearPrecio(resultado.totales.total),
+      );
+
+      if (this.pedidoDetalleActual === pedidoId) {
+        await this.verDetallePedido(pedidoId);
+      }
+
+      await this.cargarPedidos();
+    } catch (error) {
+      this.avisar(error.message, true);
+    } finally {
+      boton.disabled = false;
+    }
   }
 
   async eliminarLineaPedido(idLinea) {
