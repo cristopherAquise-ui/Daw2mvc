@@ -100,7 +100,6 @@ class CarritoDAO
             return false;
         }
 
-        $extras_ids   = array_values(array_unique(array_map('intval', (array) $extras_ids)));
         $quitados_ids = array_values(array_unique(array_map('intval', (array) $quitados_ids)));
 
         $base   = IngredienteDAO::getBaseByProducto($producto_id);
@@ -111,31 +110,13 @@ class CarritoDAO
             $baseValidos[(int) $ingrediente->getId()] = $ingrediente;
         }
 
-        $extrasValidos = [];
-        foreach ($extras as $ingrediente) {
-            $extrasValidos[(int) $ingrediente->getId()] = $ingrediente;
-        }
-
-        $extras_seleccionados = [];
-        $total_extras = 0.0;
-        foreach ($extras_ids as $extra_id) {
-            if (isset($extrasValidos[$extra_id])) {
-                $extras_seleccionados[] = $extrasValidos[$extra_id];
-                $total_extras += (float) $extrasValidos[$extra_id]->getPrecioExtra();
-            }
-        }
-
-        $quitados_seleccionados = [];
-        foreach ($quitados_ids as $quitado_id) {
-            if (isset($baseValidos[$quitado_id])) {
-                $quitados_seleccionados[] = $baseValidos[$quitado_id];
-            }
-        }
+        $personalizacion = $producto->personalizar($extras, (array) $extras_ids);
+        $extras_seleccionados = $personalizacion['extras'];
 
         $precio_unitario = (float) $producto->getPrecio();
         $cantidad        = 1;
         $descuento       = max(0, (float) $descuento);
-        $subtotal        = max(0, (($precio_unitario + $total_extras) * $cantidad) - $descuento);
+        $subtotal        = max(0, ($personalizacion['precio'] * $cantidad) - $descuento);
         $iva             = (float) $producto->getIvaPorcentaje();
         if ($iva <= 0) {
             $iva = 10.0;

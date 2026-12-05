@@ -425,11 +425,25 @@
 }
 
 .menu-usuario__boton {
+    display: block;
     background: none;
     border: 0;
     padding: 0;
     line-height: 1;
     cursor: pointer;
+}
+
+.aviso-temporal > summary {
+    display: block;
+}
+
+.menu-usuario__boton::-webkit-details-marker,
+.aviso-temporal > summary::-webkit-details-marker {
+    display: none;
+}
+
+.aviso-temporal:not([open]) {
+    display: none;
 }
 
 .menu-usuario__panel {
@@ -442,29 +456,7 @@
     border-radius: 12px;
     padding: 0.5rem;
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-6px);
-    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
     z-index: 1050;
-}
-
-/* Puente invisible para no perder el hover al cruzar el hueco. */
-.menu-usuario__panel::before {
-    content: "";
-    position: absolute;
-    top: -10px;
-    left: 0;
-    right: 0;
-    height: 10px;
-}
-
-.menu-usuario:hover .menu-usuario__panel,
-.menu-usuario:focus-within .menu-usuario__panel,
-.menu-usuario--abierto .menu-usuario__panel {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
 }
 
 .menu-usuario__nombre {

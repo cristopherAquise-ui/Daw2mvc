@@ -30,6 +30,11 @@ class ProductoController
         $base      = IngredienteDAO::getBaseByProducto($id);
         $extras    = IngredienteDAO::getExtrasByProducto($id);
         $categoria = CategoriaDAO::getById($producto->getCategoriaId());
+        $precioCalculado = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+        $extrasIds = is_array($_POST['extras'] ?? null) ? $_POST['extras'] : [];
+        $quitados = is_array($_POST['quitados'] ?? null) ? $_POST['quitados'] : [];
+        $quitadosIds = array_map('intval', array_filter($quitados, 'is_scalar'));
+        $personalizacion = $producto->personalizar($extras, $extrasIds);
 
         $vista = __DIR__ . '/../views/productos/detalle.php';
         include __DIR__ . '/../views/main.php';

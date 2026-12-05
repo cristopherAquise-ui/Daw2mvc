@@ -50,12 +50,11 @@ unset($_SESSION['aviso']);
 
                 <!-- ICONOS DERECHA -->
                 <div class="col-6 col-md-4 d-flex justify-content-end gap-4 align-items-center order-3 order-md-3 mt-3 mt-md-0">
-                    <div class="menu-usuario">
-                        <button type="button" class="menu-usuario__boton"
-                                aria-haspopup="true" aria-expanded="false"
-                                aria-label="<?= $usuarioSesion ? 'Mi cuenta' : 'Iniciar sesión' ?>">
-                            <img src="<?= url ?>public/svg/icono/usuario-svg.svg" alt="Usuario" class="icono-header">
-                        </button>
+                    <details class="menu-usuario">
+                        <summary class="menu-usuario__boton">
+                            <img src="<?= url ?>public/svg/icono/usuario-svg.svg"
+                                 alt="<?= $usuarioSesion ? 'Mi cuenta' : 'Acceso de usuario' ?>" class="icono-header">
+                        </summary>
 
                         <div class="menu-usuario__panel">
                             <?php if ($usuarioSesion): ?>
@@ -85,7 +84,7 @@ unset($_SESSION['aviso']);
                                 </a>
                             <?php endif; ?>
                         </div>
-                    </div>
+                    </details>
 
                     <a href="<?= url ?>?controller=carta" title="Buscar en la carta" class="text-decoration-none">
                         <img src="<?= url ?>public/svg/icono/lupa-svg.svg" alt="Buscar" class="icono-header">
@@ -122,8 +121,8 @@ unset($_SESSION['aviso']);
     <!-- contenido -->
     <main class="container my-5 flex-grow-1">
         <?php if (!empty($aviso)): ?>
-            <div class="alert alert-warning alert-dismissible fade show" role="status">
-                <?= texto($aviso) ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-            </div>
+            <details open class="alert alert-warning alert-dismissible aviso-temporal">
+                <summary class="btn-close" aria-label="Cerrar aviso"></summary>
+                <div role="status"><?= texto($aviso) ?></div>
+            </details>
         <?php endif; ?>

@@ -27,4 +27,24 @@ class Producto
     public function getIvaPorcentaje() { return $this->iva_porcentaje; }
     public function getFechaCreacion() { return $this->fecha_creacion; }
     public function getFechaActualizacion() { return $this->fecha_actualizacion; }
+
+    public function personalizar(array $extras, array $extrasIds): array
+    {
+        $extrasIds = array_map('intval', array_filter($extrasIds, 'is_scalar'));
+        $seleccionados = [];
+        $suplemento = 0.0;
+
+        foreach ($extras as $extra) {
+            $id = (int) $extra->getId();
+            if (in_array($id, $extrasIds, true)) {
+                $seleccionados[$id] = $extra;
+                $suplemento += (float) $extra->getPrecioExtra();
+            }
+        }
+
+        return [
+            'extras' => $seleccionados,
+            'precio' => (float) $this->getPrecio() + $suplemento,
+        ];
+    }
 }
