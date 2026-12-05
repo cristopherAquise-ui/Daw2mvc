@@ -7,6 +7,7 @@ require_once __DIR__ . '/../dao/UsuarioDAO.php';
 
 class CarritoController
 {
+
     public function index()
     {
         $items = CarritoDAO::obtenerContenido();
@@ -24,6 +25,7 @@ class CarritoController
         $vista = __DIR__ . '/../views/carrito/index.php';
         include __DIR__ . '/../views/main.php';
     }
+
 
     /**
      * Aplica un cupón guardado en la sesión y devuelve los importes

@@ -422,7 +422,8 @@ class AdminApp {
                 <td class="acciones">
                     <button type="button" class="boton-mini" data-editar="oferta" data-id="${oferta.id}">Editar</button>
                     <button type="button"
-                        class="boton-mini ${oferta.activa ? "boton-mini--peligro" : ""}"data-estado-oferta="${oferta.id}"
+                        class="boton-mini ${oferta.activa ? "boton-mini--peligro" : ""}"
+                        data-estado-oferta="${oferta.id}"
                         data-activa="${oferta.activa ? 0 : 1}">
                         ${oferta.activa ? "Desactivar" : "Activar"}
                     </button>
