@@ -1141,12 +1141,15 @@ class AdminApp {
 
   guardarFiltros(formulario) {
     const datos = Object.fromEntries(new FormData(formulario).entries());
-    this.almacen.guardar("filtros." + formulario.id, datos);
+    this.almacen.guardar("filtros." + formulario.getAttribute("id"), datos);
   }
 
   restaurarFiltros() {
     document.querySelectorAll("form.admin-filtros").forEach((formulario) => {
-      const guardados = this.almacen.leer("filtros." + formulario.id, null);
+      const guardados = this.almacen.leer(
+        "filtros." + formulario.getAttribute("id"),
+        null,
+      );
 
       if (!guardados) {
         return;

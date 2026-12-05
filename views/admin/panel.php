@@ -114,6 +114,10 @@
 
         <form id="filtro-productos" class="admin-filtros">
             <div>
+                <label for="filtro-producto-id">ID de producto</label>
+                <input type="number" id="filtro-producto-id" name="id" min="1" step="1">
+            </div>
+            <div>
                 <label for="filtro-producto-nombre">Nombre</label>
                 <input type="search" id="filtro-producto-nombre" name="nombre" placeholder="Buscar...">
             </div>
@@ -122,6 +126,14 @@
                 <select id="filtro-producto-categoria" name="categoria_id">
                     <option value="">Todas</option>
                 </select>
+            </div>
+            <div>
+                <label for="filtro-producto-precio-min">Precio mínimo (€)</label>
+                <input type="number" id="filtro-producto-precio-min" name="precio_min" min="0" step="0.01">
+            </div>
+            <div>
+                <label for="filtro-producto-precio-max">Precio máximo (€)</label>
+                <input type="number" id="filtro-producto-precio-max" name="precio_max" min="0" step="0.01">
             </div>
             <div>
                 <label for="filtro-producto-activo">Estado</label>
@@ -490,6 +502,14 @@
 
         <form id="filtro-pedidos" class="admin-filtros">
             <div>
+                <label for="filtro-pedido-id">ID de pedido</label>
+                <input type="number" id="filtro-pedido-id" name="id" min="1" step="1">
+            </div>
+            <div>
+                <label for="filtro-pedido-usuario">ID de usuario</label>
+                <input type="number" id="filtro-pedido-usuario" name="usuario_id" min="1" step="1">
+            </div>
+            <div>
                 <label for="filtro-pedido-estado">Estado</label>
                 <select id="filtro-pedido-estado" name="estado">
                     <option value="">Todos</option>
@@ -500,6 +520,32 @@
                     <option value="entregado">Entregado</option>
                     <option value="cancelado">Cancelado</option>
                 </select>
+            </div>
+            <div>
+                <label for="filtro-pedido-pago">Estado del pago</label>
+                <select id="filtro-pedido-pago" name="estado_pago">
+                    <option value="">Todos</option>
+                    <option value="pendiente">Pendiente</option>
+                    <option value="pagado">Pagado</option>
+                    <option value="fallido">Fallido</option>
+                    <option value="reembolsado">Reembolsado</option>
+                </select>
+            </div>
+            <div>
+                <label for="filtro-pedido-desde">Desde</label>
+                <input type="date" id="filtro-pedido-desde" name="fecha_desde">
+            </div>
+            <div>
+                <label for="filtro-pedido-hasta">Hasta</label>
+                <input type="date" id="filtro-pedido-hasta" name="fecha_hasta">
+            </div>
+            <div>
+                <label for="filtro-pedido-total-min">Total mínimo (€)</label>
+                <input type="number" id="filtro-pedido-total-min" name="total_min" min="0" step="0.01">
+            </div>
+            <div>
+                <label for="filtro-pedido-total-max">Total máximo (€)</label>
+                <input type="number" id="filtro-pedido-total-max" name="total_max" min="0" step="0.01">
             </div>
             <div>
                 <label for="filtro-pedido-order">Ordenar por</label>

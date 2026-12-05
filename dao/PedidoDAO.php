@@ -209,6 +209,18 @@ class PedidoDAO
             $params[] = $filtros['fecha_hasta'] . ' 23:59:59';
         }
 
+        if (isset($filtros['total_min']) && $filtros['total_min'] !== '') {
+            $where[] = 'total >= ?';
+            $types .= 'd';
+            $params[] = (float) $filtros['total_min'];
+        }
+
+        if (isset($filtros['total_max']) && $filtros['total_max'] !== '') {
+            $where[] = 'total <= ?';
+            $types .= 'd';
+            $params[] = (float) $filtros['total_max'];
+        }
+
         $sql = 'SELECT * FROM pedidos';
         if (count($where) > 0) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
