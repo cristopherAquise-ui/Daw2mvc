@@ -55,9 +55,20 @@ pedidos y un panel de administración con API asíncrona.
   primer administrador, registra una cuenta propia desde la web y cambia
   su campo `rol` a `admin` desde la herramienta de MySQL del alojamiento.
   Después accede desde la ruta de administración.
-- Publica por HTTPS. Mantén fuera de la carpeta publicada los volcados SQL,
-  los archivos privados de configuración, la carpeta `.git` y las referencias
-  de trabajo.
+- Genera contraseñas nuevas para MySQL y el administrador web. Trata las
+  contraseñas de demostración y las publicadas en el historial de Git como
+  conocidas. Si algún entorno ya las usa, sustitúyelas antes de abrirlo al público.
+- Sube `index.php`, `.htaccess`, las carpetas `controllers/`, `dao/`,
+  `helpers/`, `modelos/`, `views/`, `public/` y los dos archivos PHP
+  versionados de `config/`. Importa los SQL desde la herramienta de MySQL y
+  conserva los volcados, `.git`, `AGENTS.md` y la configuración privada fuera
+  del directorio web.
+- Publica por HTTPS. En Apache, `.htaccess` requiere `mod_rewrite` y permiso
+  `AllowOverride FileInfo`. Antes de abrir el dominio al público, comprueba
+  que la portada y sus recursos cargan, y que
+  `/.git/HEAD`, `/AGENTS.md`, `/sql/daw2mvc_definitivo.sql` y
+  `/config/database.local.php` devuelven 403 o 404. Si el servidor no usa
+  `.htaccess`, aplica los mismos bloqueos en su configuración.
 
 ## Rutas principales
 

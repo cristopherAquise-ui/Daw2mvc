@@ -1,0 +1,6 @@
+RewriteEngine On
+
+# bloquear archivos privados
+RewriteRule "^(?:config|sql)(?:/|$)" - [R=404,L,NC]
+RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [R=404,L,NC]
+RewriteRule "(^|/)(?:AGENTS\.md|sql\.md|compose\.ya?ml|php\.ini|[^/]+\.sql)(?:$|[/.])" - [R=404,L,NC]
