@@ -107,7 +107,7 @@ class CarritoDAO
     public static function agregarProducto($producto_id, $extras_ids = [], $quitados_ids = [], $oferta_id = null, $descuento = 0)
     {
         $producto = ProductoDAO::getById($producto_id);
-        if (!$producto) {
+        if (!$producto || !$producto->getActivo()) {
             return false;
         }
 
@@ -216,6 +216,10 @@ class CarritoDAO
     {
         $cantidad = max(1, (int) $cantidad);
         $producto = $producto_id ? ProductoDAO::getById($producto_id) : null;
+
+        if ($producto_id && (!$producto || !$producto->getActivo())) {
+            return false;
+        }
 
         $precio_unitario = $producto ? (float) $producto->getPrecio() : 0.0;
         $iva             = $producto ? (float) $producto->getIvaPorcentaje() : 10.0;

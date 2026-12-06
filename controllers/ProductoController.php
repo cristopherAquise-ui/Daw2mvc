@@ -22,7 +22,7 @@ class ProductoController
         $id       = isset($_GET['id']) ? (int) $_GET['id'] : 0;
         $producto = $id > 0 ? ProductoDAO::getById($id) : null;
 
-        if (!$producto) {
+        if (!$producto || !$producto->getActivo()) {
             header('Location: ' . url . '?controller=carta');
             exit;
         }

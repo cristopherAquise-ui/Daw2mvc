@@ -515,9 +515,13 @@ class PedidoDAO
         $estadoPago = in_array($metodoPago, ['efectivo', 'transferencia'], true) ? 'pendiente' : 'pagado';
 
         $conexion = DataBase::connect();
-        $conexion->begin_transaction();
 
         try {
+            if (!$conexion->begin_transaction()) {
+                throw new RuntimeException('No se pudo iniciar el pedido.');
+            }
+            self::validarProductosActivos($items, $conexion);
+
             $stmt = $conexion->prepare(
                 "INSERT INTO pedidos
                  (usuario_id, estado, subtotal, descuento, base_imponible, iva, total, metodo_pago, estado_pago,
@@ -637,6 +641,30 @@ class PedidoDAO
         $_SESSION['ultimo_pedido_id'] = $pedido_id;
 
         return $pedido_id;
+    }
+
+    private static function validarProductosActivos(array $items, mysqli $conexion): void
+    {
+        $ids = array_unique(array_map('intval', array_column($items, 'producto_id')));
+        sort($ids, SORT_NUMERIC);
+
+        $consulta = $conexion->prepare("SELECT activo FROM productos WHERE id = ? FOR UPDATE");
+        $consulta->bind_param('i', $id);
+        foreach ($ids as $id) {
+            if ($id <= 0) {
+                continue;
+            }
+            if (!$consulta->execute()) {
+                throw new RuntimeException('No se pudo comprobar el estado de los productos.');
+            }
+            $resultado = $consulta->get_result();
+            $producto = $resultado->fetch_assoc();
+            $resultado->free();
+            if (!$producto || !(int) $producto['activo']) {
+                throw new DomainException('Hay un producto que ya no está disponible. Quítalo del carrito para continuar.');
+            }
+        }
+        $consulta->close();
     }
 
     public static function cambiarDetalle(int $pedidoId, ?callable $cambio = null): array

@@ -144,7 +144,7 @@ class CarritoController
 
         $producto = $producto_id > 0 ? ProductoDAO::getById($producto_id) : null;
 
-        if (!$producto) {
+        if (!$producto || !$producto->getActivo()) {
             $_SESSION['aviso'] = 'El producto no existe o ya no está disponible.';
             header('Location: ' . url . '?controller=carta');
             exit;
