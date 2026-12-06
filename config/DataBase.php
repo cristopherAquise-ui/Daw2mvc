@@ -1,32 +1,36 @@
 <?php
-/**
- * Conexión a la base de datos.
- *
- * Los valores por defecto apuntan al MySQL de Docker (puerto 3307).
- * Si usas el MySQL de XAMPP, cambia DB_PORT a 3306 y DB_PASS a ''.
- */
+
 class DataBase
 {
-    private const DB_HOST = '127.0.0.1';
-    private const DB_USER = 'root';
-    private const DB_PASS = 'admin123';
-    private const DB_NAME = 'daw2mvc';
-    private const DB_PORT = 3307;
-
-    public static function connect(
-        $host = self::DB_HOST,
-        $usuario = self::DB_USER,
-        $clave = self::DB_PASS,
-        $base = self::DB_NAME,
-        $puerto = self::DB_PORT
-    ) {
-        $conexion = new mysqli($host, $usuario, $clave, $base, (int) $puerto);
-
-        if ($conexion->connect_error) {
-            die('ERROR!!: No te puedes conectar: ' . $conexion->connect_error);
+    public static function connect(): mysqli
+    {
+        $ruta = getenv('STARBITES_DB_CONFIG');
+        $ruta = $ruta ?: __DIR__ . '/database.local.php';
+        if (!is_file($ruta) || !is_readable($ruta)) {
+            self::noDisponible('Falta el archivo de configuración de la base de datos.');
         }
 
-        $conexion->set_charset('utf8mb4');
-        return $conexion;
+        $datos = require $ruta;
+        if (!is_array($datos) || !isset($datos['host'], $datos['usuario'], $datos['clave'], $datos['base'], $datos['puerto'])) {
+            self::noDisponible('La configuración de la base de datos está incompleta.');
+        }
+
+        try {
+            $conexion = @new mysqli($datos['host'], $datos['usuario'], $datos['clave'], $datos['base'], (int) $datos['puerto']);
+            if ($conexion->connect_errno || !$conexion->set_charset('utf8mb4')) {
+                self::noDisponible('Falló la conexión a MySQL.');
+            }
+
+            return $conexion;
+        } catch (mysqli_sql_exception $error) {
+            self::noDisponible('Falló la conexión a MySQL.');
+        }
+    }
+
+    private static function noDisponible(string $mensaje): void
+    {
+        error_log('StarBites: ' . $mensaje);
+        http_response_code(503);
+        exit('La base de datos no está disponible.');
     }
 }

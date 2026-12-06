@@ -12,41 +12,52 @@ pedidos y un panel de administración con API asíncrona.
 - JavaScript (DOM, clases, `fetch`, `localStorage` y `sessionStorage`)
 - Docker para la base de datos local (opcional)
 
-## Puesta en marcha rápida
+## Puesta en marcha
 
-1. Revisa los datos de conexión en `config/DataBase.php`. Por defecto apuntan al
-   MySQL de Docker (`127.0.0.1:3307`, base `daw2mvc`, usuario `root`,
-   contraseña `admin123`). Si usas el MySQL de XAMPP, cambia el puerto a `3306`
-   y la contraseña a la que tengas configurada.
+1. Prepara una base de datos vacía y un usuario MySQL propio de StarBites.
+   Con Docker en local, define `MYSQL_ROOT_PASSWORD`, `MYSQL_USER` y
+   `MYSQL_PASSWORD` en un archivo privado fuera del directorio web. Arranca
+   con `docker compose --env-file RUTA_AL_ARCHIVO_PRIVADO up -d`. Docker aplica
+   esas variables al inicializar un volumen nuevo. Conserva los volúmenes
+   existentes y usa las credenciales de su base actual.
 
-2. Importa la base de datos:
+2. Importa `sql/daw2mvc_definitivo.sql` en la base vacía seleccionada.
+   En XAMPP con MySQL en Docker, desde una consola MySQL o phpMyAdmin selecciona
+   `daw2mvc` antes de importar. El script reinstala las tablas y carga el catálogo
+   y las ofertas. Para una demostración local puedes importar además
+   `sql/datos_demo.sql` inmediatamente después. Sus cuentas vienen desactivadas.
 
-   ```bash
-   mysql -h 127.0.0.1 -P 3307 -u root -p < sql/daw2mvc_definitivo.sql
+3. Crea `config/database.local.php` para el entorno local. Está excluido de Git.
+
+   ```php
+   <?php
+   return [
+       'host' => '127.0.0.1',
+       'usuario' => 'USUARIO_MYSQL',
+       'clave' => 'CLAVE_MYSQL',
+       'base' => 'daw2mvc',
+       'puerto' => 3307,
+   ];
    ```
 
-   También puedes importarla desde phpMyAdmin.
+   Ajusta los valores a tu instalación. En XAMPP, Apache sirve
+   `http://localhost/Daw2mvc/`. También puedes ejecutar `php -S 127.0.0.1:8080`
+   desde la raíz y abrir <http://127.0.0.1:8080/>.
 
-3. Arranca el servidor embebido de PHP desde la raíz del proyecto:
+## Preparar el despliegue
 
-   ```bash
-   php -S 127.0.0.1:8080
-   ```
-
-4. Abre <http://127.0.0.1:8080/>.
-
-### Con XAMPP
-
-Copia el proyecto dentro de `C:\xampp\htdocs\Daw2mvc` y abre
-<http://localhost/Daw2mvc/>. La URL base se calcula automáticamente, así que no
-hay rutas absolutas que cambiar.
-
-## Usuarios de prueba
-
-| Rol | Email | Contraseña |
-| --- | --- | --- |
-| Administrador | `admin@starbites.gal` | `Admin123!` |
-| Cliente | `cliente@starbites.gal` | `Cliente123!` |
+- Guarda la configuración PHP con las credenciales de producción fuera del
+  directorio web. Configura `STARBITES_DB_CONFIG` en el servidor PHP con la ruta
+  absoluta de ese archivo. Usa el nombre de la base y el servidor asignados por
+  el alojamiento. La cuenta de la aplicación necesita consultar, insertar,
+  actualizar y borrar filas en la base de StarBites.
+- Importa el SQL principal en la base vacía del alojamiento. Para crear el
+  primer administrador, registra una cuenta propia desde la web y cambia
+  su campo `rol` a `admin` desde la herramienta de MySQL del alojamiento.
+  Después accede desde la ruta de administración.
+- Publica por HTTPS. Mantén fuera de la carpeta publicada los volcados SQL,
+  los archivos privados de configuración, la carpeta `.git` y las referencias
+  de trabajo.
 
 ## Rutas principales
 

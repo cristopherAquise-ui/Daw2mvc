@@ -13,9 +13,7 @@ INSERT INTO productos (categoria_id, nombre, descripcion, precio, imagen, activo
 (1, 'Mosaico Abisal', 'Degustación profunda de sabores marinos.', 15.00, 'mosaico_abisal.jpg', true);
 
 -- 3. Insertar Usuarios de prueba (Las contraseñas irían hasheadas en un entorno real)
-INSERT INTO usuarios (nombre, email, password, rol) VALUES 
-('Administrador', 'admin@starbites.com', 'admin123', 'admin'),
-('Cliente Prueba', 'cliente@tierra.com', '1234', 'usuario');
+-- las cuentas se crean mediante el registro de la aplicación
 
 -- 4. Insertar Ingredientes extra
 INSERT INTO ingredientes (nombre, precio_extra, activo) VALUES 

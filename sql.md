@@ -320,10 +320,9 @@ CREATE TABLE `pedido_detalle_ingrediente` (
 -- DATOS INICIALES
 -- ============================================================
 
--- Usuarios de prueba: admin@starbites.gal / Admin123!  (admin)
---                     cliente@starbites.gal / Cliente123! (usuario)
+-- las cuentas de prueba desactivadas se documentan en sql/datos_demo.sql
 
-INSERT INTO `usuarios` VALUES (1,'Administrador','StarBites','admin@starbites.gal','$2y$10$wQz9gIkwGn4BNgHNVdiESOkCKfwmDCDlCNh3L4RYTty9BCYQ0lLHq','+34 900 113 800','Sector Corellia, Bloque 4','Coruscant','00000','1990-01-01','admin',1,1,NULL,'2026-11-01 10:00:00'),(2,'Cliente','Prueba','cliente@starbites.gal','$2y$10$c0iBiveu0kcSSpL2A3z2ZO2axXfoB0fNGge7dOfJdTsM.z6LrMqGC','+34 600 000 000','Calle Mayor 1','Madrid','28001','1995-05-05','usuario',1,1,'2026-11-06 20:55:00','2026-11-01 10:05:00');
+INSERT INTO `usuarios` VALUES (1,'Administrador','StarBites','admin@starbites.gal','','+34 900 113 800','Sector Corellia, Bloque 4','Coruscant','00000','1990-01-01','admin',0,1,NULL,'2026-11-01 10:00:00'),(2,'Cliente','Prueba','cliente@starbites.gal','','+34 600 000 000','Calle Mayor 1','Madrid','28001','1995-05-05','usuario',0,1,'2026-11-06 20:55:00','2026-11-01 10:05:00');
 
 INSERT INTO `categorias` VALUES (1,'Entrantes / Aperitivos','Para comenzar el viaje sensorial galáctico.',NULL,1,1,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(2,'Primeros platos','El núcleo de la gastronomía estelar.',NULL,1,2,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(3,'Segundos platos','Creaciones contundentes de alta cocina galáctica.',NULL,1,3,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(4,'Guarniciones / Acompañamientos','Complementos perfectos para acompañar tu experiencia.',NULL,1,4,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(5,'Postres','Dulces meteoritos y finales estelares.',NULL,1,5,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(6,'Bebidas','Elixires, cócteles y combinados cósmicos.',NULL,1,6,'2026-11-01 10:00:00','2026-11-01 10:00:00');
 

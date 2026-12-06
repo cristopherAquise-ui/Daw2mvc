@@ -2,17 +2,11 @@
 -- StarBites - Base de datos definitiva (Proyecto 1 Restaurante)
 -- MySQL 8+/MariaDB 10.5+. Importar pegando todo en la consola.
 -- Contenido: 14 tablas, 36 productos, 39 extras, ingredientes base,
--- ofertas, usuarios de prueba y 2 pedidos de ejemplo.
+-- y ofertas. selecciona primero la base de datos de destino.
 -- ============================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-
-CREATE DATABASE IF NOT EXISTS `daw2mvc`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE `daw2mvc`;
 
 DROP TABLE IF EXISTS `pedido_detalle_ingrediente`;
 DROP TABLE IF EXISTS `pedido_detalle`;
@@ -319,11 +313,6 @@ CREATE TABLE `pedido_detalle_ingrediente` (
 -- DATOS INICIALES
 -- ============================================================
 
--- Usuarios de prueba: admin@starbites.gal / Admin123!  (admin)
---                     cliente@starbites.gal / Cliente123! (usuario)
-
-INSERT INTO `usuarios` VALUES (1,'Administrador','StarBites','admin@starbites.gal','$2y$10$wQz9gIkwGn4BNgHNVdiESOkCKfwmDCDlCNh3L4RYTty9BCYQ0lLHq','+34 900 113 800','Sector Corellia, Bloque 4','Coruscant','00000','1990-01-01','admin',1,1,NULL,'2026-11-01 10:00:00'),(2,'Cliente','Prueba','cliente@starbites.gal','$2y$10$c0iBiveu0kcSSpL2A3z2ZO2axXfoB0fNGge7dOfJdTsM.z6LrMqGC','+34 600 000 000','Calle Mayor 1','Madrid','28001','1995-05-05','usuario',1,1,'2026-11-06 20:55:00','2026-11-01 10:05:00');
-
 INSERT INTO `categorias` VALUES (1,'Entrantes / Aperitivos','Para comenzar el viaje sensorial galáctico.',NULL,1,1,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(2,'Primeros platos','El núcleo de la gastronomía estelar.',NULL,1,2,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(3,'Segundos platos','Creaciones contundentes de alta cocina galáctica.',NULL,1,3,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(4,'Guarniciones / Acompañamientos','Complementos perfectos para acompañar tu experiencia.',NULL,1,4,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(5,'Postres','Dulces meteoritos y finales estelares.',NULL,1,5,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(6,'Bebidas','Elixires, cócteles y combinados cósmicos.',NULL,1,6,'2026-11-01 10:00:00','2026-11-01 10:00:00');
 
 INSERT INTO `productos` VALUES (1,1,'Nebulosa de Atún Rojo y Yuzu','Tartar de atún rojo marinado en yuzu, acompañado de cítricos, hierbas frescas y perlas de sabor marino.',18.50,'entrantes/nebulosa_atun_yuzu.webp',1,1,1,10.00,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(2,1,'Ceviche Orbital de Carabinero y Maracuyá','Carabinero fresco con leche de tigre de maracuyá, cilantro y matices cítricos.',19.00,'entrantes/ceviche_orbital_carabinero.webp',1,0,2,10.00,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(3,1,'Esfera Sideral de Wagyu, Trufa Negra y Foie Gras','Wagyu de textura delicada combinado con foie gras y trufa negra, presentado en una elegante esfera gastronómica.',22.00,'entrantes/esfera_sideral_wagyu.webp',1,1,3,10.00,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(4,1,'Mosaico Abisal de Pulpo y Erizo','Finas láminas de pulpo acompañadas de erizo de mar, aceite de hierbas y pequeños contrastes cítricos.',17.50,'entrantes/mosaico_abisal_pulpo.webp',1,0,4,10.00,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(5,1,'Nido Galáctico de Huevo a 63° y Trufa Blanca','Huevo cocinado a baja temperatura sobre un nido crujiente, con setas y delicados aromas de trufa blanca.',15.00,'entrantes/nido_galactico_huevo.webp',1,0,5,10.00,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(6,1,'Eclipse de Cigala y Rubí Cítrico','Cigala a la plancha sobre una crema de aguacate, acompañada de una reducción cítrica de color rubí.',20.00,'entrantes/eclipse_cigala_rubi.webp',1,0,6,10.00,'2026-11-01 10:00:00','2026-11-01 10:00:00');
@@ -345,14 +334,6 @@ INSERT INTO `producto_ingrediente` VALUES (8,65,'base',1,0,1.00),(8,66,'base',1,
 INSERT INTO `producto_ingrediente` VALUES (26,116,'base',1,0,1.00),(27,117,'base',1,0,1.00),(27,113,'base',1,0,1.00),(27,118,'base',1,0,1.00),(28,96,'base',1,0,1.00),(28,119,'base',1,0,1.00),(28,120,'base',1,0,1.00),(28,108,'base',1,0,1.00),(29,64,'base',1,0,1.00),(29,108,'base',1,0,1.00),(29,121,'base',1,0,1.00),(30,122,'base',1,0,1.00),(30,123,'base',1,0,1.00),(30,124,'base',1,0,1.00),(30,116,'base',1,0,1.00),(31,125,'base',1,0,1.00),(31,126,'base',1,0,1.00),(31,127,'base',1,0,1.00),(31,124,'base',1,0,1.00),(32,128,'base',1,0,1.00),(32,108,'base',1,0,1.00),(32,129,'base',1,0,1.00),(33,130,'base',1,0,1.00),(33,131,'base',1,0,1.00),(33,113,'base',1,0,1.00),(33,132,'base',1,0,1.00),(34,96,'base',1,0,1.00),(34,133,'base',1,0,1.00),(34,98,'base',1,0,1.00),(34,63,'base',1,0,1.00),(35,134,'base',1,0,1.00),(35,135,'base',1,0,1.00),(35,124,'base',1,0,1.00),(36,136,'base',1,0,1.00),(36,137,'base',1,0,1.00),(36,138,'base',1,0,1.00),(36,139,'base',1,0,1.00);
 
 INSERT INTO `ofertas` VALUES (1,'Cupón 10% de descuento','Código de bienvenida: 10% de descuento en todo el pedido.','descuento','pedido',NULL,10.0,'GALAXIA10',1,0.0,'2026-01-01 00:00:00','2026-12-31 23:59:59',1,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(2,'Cupón 2x1','Dos unidades del mismo producto al precio de una.','2x1','pedido',NULL,NULL,'ORBITA2X1',2,0.0,'2026-01-01 00:00:00','2026-12-31 23:59:59',1,'2026-11-01 10:00:00','2026-11-01 10:00:00'),(3,'Cupón 15% de descuento','15% de descuento en todo el pedido.','descuento','pedido',NULL,15.0,'NEBULOSA15',1,0.0,'2026-01-01 00:00:00','2026-12-31 23:59:59',1,'2026-11-01 10:00:00','2026-11-01 10:00:00');
-
--- Carrito y api_tokens se dejan vacios: se llenan desde la aplicacion.
-
-INSERT INTO `pedidos` VALUES (1,2,'entregado','2026-11-02 20:15:00',61.0,0.0,54.55,6.45,61.0,'simulado','pagado','Calle Mayor 1, 28001 Madrid','+34 600 000 000','Sin cebolla en la guarnición.','2026-11-02 20:15:00'),(2,2,'pendiente','2026-11-06 21:00:00',41.0,4.1,33.55,3.35,36.9,'simulado','pendiente','Calle Mayor 1, 28001 Madrid','+34 600 000 000','Entregar a partir de las 21:00.','2026-11-06 21:00:00');
-
-INSERT INTO `pedido_detalle` VALUES (1,1,1,NULL,'Nebulosa de Atún Rojo y Yuzu',18.5,2,0.0,50.0,10.0),(2,1,31,NULL,'Órbita Azul de Ginebra y Flor de Mariposa',11.0,1,0.0,11.0,21.0),(3,2,13,NULL,'Carré de Cordero en Eclipse de Ajo Negro y Remolacha',26.0,1,0.0,26.0,10.0),(4,2,19,NULL,'Órbita Dorada de Patata Anna y Azafrán',7.5,2,0.0,15.0,10.0);
-
-INSERT INTO `pedido_detalle_ingrediente` VALUES (1,1,2,'Caviar Oscietra',6.5,2,'añadido'),(2,1,40,'Atún rojo',0.0,2,'incluido'),(3,1,41,'Yuzu',0.0,2,'incluido'),(4,2,125,'Ginebra',0.0,1,'incluido'),(5,3,82,'Cordero',0.0,1,'incluido'),(6,3,83,'Ajo negro',0.0,1,'incluido'),(7,4,92,'Patata',0.0,2,'incluido'),(8,4,63,'Azafrán',0.0,2,'incluido');
 
 SET FOREIGN_KEY_CHECKS = 1;
 

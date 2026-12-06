@@ -32,10 +32,6 @@
                     <a href="<?= url ?>?controller=admin" class="enlace-amarillo">Acceso a administración</a>
                 </p>
             </div>
-
-            <p class="form-texto text-center mt-3 mb-0">
-                Demo: <strong>cliente@starbites.gal</strong> / <strong>Cliente123!</strong>
-            </p>
         </div>
     </div>
 </div>
