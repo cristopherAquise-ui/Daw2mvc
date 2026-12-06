@@ -47,15 +47,12 @@ class UsuarioController
             exit;
         }
 
-        // Se guardan los datos básicos en la sesión y se renueva el id de sesión.
-        session_regenerate_id(true);
-        $_SESSION['usuario'] = [
-            'id' => (int) $usuario->getId(),
-            'nombre' => $usuario->getNombre(),
-            'rol' => $usuario->getRol(),
-        ];
+        if (!$this->iniciarSesion($usuario)) {
+            $_SESSION['aviso'] = 'No se ha podido iniciar sesión. Inténtalo de nuevo.';
+            header('Location: ' . url . '?controller=usuario&action=login');
+            exit;
+        }
 
-        CarritoDAO::vincularUsuario($usuario->getId());
         UsuarioDAO::registrarAcceso($usuario->getId());
 
         header('Location: ' . url . '?controller=usuario&action=panel');
@@ -134,15 +131,13 @@ class UsuarioController
             exit;
         }
 
-        session_regenerate_id(true);
         $nuevo = UsuarioDAO::getById($id);
-        $_SESSION['usuario'] = [
-            'id' => (int) $nuevo->getId(),
-            'nombre' => $nuevo->getNombre(),
-            'rol' => $nuevo->getRol(),
-        ];
+        if (!$nuevo || !$this->iniciarSesion($nuevo)) {
+            $_SESSION['aviso'] = 'Cuenta creada. Inicia sesión para continuar.';
+            header('Location: ' . url . '?controller=usuario&action=login');
+            exit;
+        }
 
-        CarritoDAO::vincularUsuario($id);
         $_SESSION['aviso'] = 'Cuenta creada correctamente. ¡Bienvenido a Star Bites!';
 
         header('Location: ' . url . '?controller=usuario&action=panel');
@@ -235,6 +230,23 @@ class UsuarioController
 
         header('Location: ' . url . '?controller=usuario&action=panel');
         exit;
+    }
+
+    private function iniciarSesion(Usuario $usuario): bool
+    {
+        $sesionAnterior = session_id();
+        if (!session_regenerate_id(true)) {
+            return false;
+        }
+
+        CarritoDAO::vincularUsuario($usuario->getId(), $sesionAnterior);
+        $_SESSION['usuario'] = [
+            'id' => (int) $usuario->getId(),
+            'nombre' => $usuario->getNombre(),
+            'rol' => $usuario->getRol(),
+        ];
+
+        return true;
     }
 
     private function usuarioActual()

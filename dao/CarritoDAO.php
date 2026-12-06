@@ -71,14 +71,16 @@ class CarritoDAO
     /**
      * Asocia el carrito activo de la sesión al usuario que inicia sesión.
      */
-    public static function vincularUsuario($usuario_id)
+    public static function vincularUsuario($usuario_id, string $sesion_anterior)
     {
         self::iniciarSesion();
         $sesion_id = session_id();
 
         $conexion = DataBase::connect();
-        $consulta = $conexion->prepare("UPDATE carrito SET usuario_id = ? WHERE sesion_id = ? AND estado = 'activo'");
-        $consulta->bind_param('is', $usuario_id, $sesion_id);
+        $consulta = $conexion->prepare(
+            "UPDATE carrito SET usuario_id = ?, sesion_id = ? WHERE sesion_id = ? AND estado = 'activo'"
+        );
+        $consulta->bind_param('iss', $usuario_id, $sesion_id, $sesion_anterior);
         $consulta->execute();
         $consulta->close();
         $conexion->close();
