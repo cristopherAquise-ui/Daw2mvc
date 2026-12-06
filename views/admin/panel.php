@@ -709,4 +709,5 @@
 </template>
 
 <script src="<?= url ?>public/js/api.js"></script>
+<script src="<?= url ?>public/js/vistas-admin.js"></script>
 <script src="<?= url ?>public/js/admin.js"></script>

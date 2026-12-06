@@ -1,8 +1,8 @@
 /**
  * Panel de administración de Star Bites.
  *
- * La clase AdminApp gestiona las vistas (pestañas), las tablas y los
- * formularios. Toda la comunicación se hace con la API mediante fetch,
+ * La clase AdminApp gestiona las tablas y los formularios.
+ * Toda la comunicación se hace con la API mediante fetch,
  * sin recargar la página.
  */
 class AdminApp {
@@ -10,7 +10,7 @@ class AdminApp {
     this.panel = panel;
     this.api = api;
     this.almacen = almacen;
-    this.vista = "resumen";
+    this.vistas = new VistasAdmin(panel, almacen);
     this.datos = {
       productos: [],
       categorias: [],
@@ -40,19 +40,7 @@ class AdminApp {
     try {
       await this.cargarCategorias();
       this.restaurarFiltros();
-      const vistasValidas = [
-        "resumen",
-        "productos",
-        "categorias",
-        "ingredientes",
-        "ofertas",
-        "pedidos",
-        "usuarios",
-      ];
-      const vistaGuardada = this.almacen.leer("vista", "resumen");
-      await this.activarVista(
-        vistasValidas.includes(vistaGuardada) ? vistaGuardada : "resumen",
-      );
+      await this.cargarVista(this.vistas.recuperar());
     } catch (error) {
       this.avisar(error.message, true);
     }
@@ -75,11 +63,7 @@ class AdminApp {
         this.anadirProductoPedido(evento.target);
       });
 
-    document.querySelectorAll(".admin-tab").forEach((boton) => {
-      boton.addEventListener("click", () =>
-        this.activarVista(boton.dataset.vista),
-      );
-    });
+    this.vistas.enlazar((vista) => this.cargarVista(vista));
 
     document.querySelectorAll("[data-nuevo]").forEach((boton) => {
       boton.addEventListener("click", () =>
@@ -189,17 +173,8 @@ class AdminApp {
     });
   }
 
-  async activarVista(vista) {
-    this.vista = vista;
-    this.almacen.guardar("vista", vista);
-
-    document.querySelectorAll(".admin-vista").forEach((seccion) => {
-      seccion.hidden = seccion.id !== "vista-" + vista;
-    });
-
-    document.querySelectorAll(".admin-tab").forEach((boton) => {
-      boton.classList.toggle("activo", boton.dataset.vista === vista);
-    });
+  async cargarVista(vista) {
+    this.vistas.activar(vista);
 
     try {
       if (vista === "resumen") {
@@ -223,7 +198,7 @@ class AdminApp {
   }
 
   async recargarVista() {
-    await this.activarVista(this.vista);
+    await this.cargarVista(this.vistas.actual);
   }
 
   // ---------------------------------------------------------------
