@@ -161,7 +161,10 @@ class CarritoDAO
         foreach ($baseValidos as $ingrediente) {
             $ing_id     = (int) $ingrediente->getId();
             $ing_nombre = $ingrediente->getNombre();
-            $accion     = in_array($ing_id, $quitados_ids, true) ? 'quitado' : 'incluido';
+            $esOpcional = (int) $ingrediente->getObligatorio() !== 1;
+            $accion = $esOpcional && in_array($ing_id, $quitados_ids, true)
+                ? 'quitado'
+                : 'incluido';
             $stmtIng->bind_param('iiss', $detalle_id, $ing_id, $ing_nombre, $accion);
             $stmtIng->execute();
         }
