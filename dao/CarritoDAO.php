@@ -518,31 +518,49 @@ class CarritoDAO
         }
     }
 
-    /**
-     * Calcula los totales de una lista de líneas.
-     */
+    // repartir en céntimos
+    public static function repartirDescuento(array $items, float $descuento): array
+    {
+        $total = (int) round(array_sum(array_column($items, 'total_linea')) * 100);
+        $objetivo = max(0, $total - max(0, (int) round($descuento * 100)));
+        if ($total === 0 || $objetivo === $total) {
+            return $items;
+        }
+
+        $acumulado = 0;
+        $repartido = 0;
+        foreach ($items as &$item) {
+            $acumulado += (int) round($item['total_linea'] * 100);
+            $nuevoAcumulado = (int) round($objetivo * ($acumulado / $total));
+            $item['total_linea'] = ($nuevoAcumulado - $repartido) / 100;
+            $repartido = $nuevoAcumulado;
+        }
+        unset($item);
+
+        return $items;
+    }
+
     public static function totales(array $items): array
     {
         $subtotal = 0.0;
         $base     = 0.0;
-        $iva      = 0.0;
         $total    = 0.0;
-        $descuento = 0.0;
 
         foreach ($items as $item) {
-            $subtotal  += (float) ($item['precio_unitario_con_extras'] ?? 0) * (int) ($item['cantidad'] ?? 0);
-            $descuento += (float) ($item['descuento'] ?? 0);
-            $base      += (float) ($item['base_linea'] ?? 0);
-            $iva       += (float) ($item['iva_linea'] ?? 0);
-            $total     += (float) ($item['total_linea'] ?? 0);
+            $neto = round((float) $item['total_linea'], 2);
+            $subtotal += round((float) $item['precio_unitario_con_extras'] * (int) $item['cantidad'], 2);
+            $base += $neto / (1 + (float) $item['iva_porcentaje'] / 100);
+            $total += $neto;
         }
 
+        $base = round($base, 2);
+        $total = round($total, 2);
         return [
             'subtotal'       => round($subtotal, 2),
-            'descuento'      => round($descuento, 2),
-            'base_imponible' => round($base, 2),
-            'iva'            => round($iva, 2),
-            'total'          => round($total, 2),
+            'descuento'      => round($subtotal - $total, 2),
+            'base_imponible' => $base,
+            'iva'            => round($total - $base, 2),
+            'total'          => $total,
         ];
     }
 }

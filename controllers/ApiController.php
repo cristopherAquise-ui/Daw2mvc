@@ -301,6 +301,10 @@ class ApiController
 
             $datos = $this->body();
 
+            if (array_key_exists('descuento', $datos) || array_key_exists('total', $datos)) {
+                $this->error('Los importes del pedido se ajustan en sus líneas.', 422);
+            }
+
             $estados = ['pendiente', 'confirmado', 'preparando', 'enviado', 'entregado', 'cancelado'];
             $estadosPago = ['pendiente', 'pagado', 'fallido', 'reembolsado'];
 
@@ -308,21 +312,6 @@ class ApiController
             $estadoPago = in_array($datos['estado_pago'] ?? '', $estadosPago, true) ? $datos['estado_pago'] : $actual->getEstadoPago();
 
             PedidoDAO::updateEstado($id, $estado, $estadoPago);
-
-            // Ajuste manual del descuento o del total final.
-            if (array_key_exists('descuento', $datos) || array_key_exists('total', $datos)) {
-                $subtotal = (float) $actual->getSubtotal();
-                $descuento = array_key_exists('descuento', $datos) ? (float) $datos['descuento'] : (float) $actual->getDescuento();
-                $total = array_key_exists('total', $datos) ? (float) $datos['total'] : max(0, $subtotal - $descuento);
-
-                $baseActual = (float) $actual->getBaseImponible();
-                $ivaActual = (float) $actual->getIva();
-                $tipoIva = $baseActual > 0 ? ($ivaActual / $baseActual) : 0.10;
-                $base = $total / (1 + $tipoIva);
-                $iva = $total - $base;
-
-                PedidoDAO::updateTotales($id, $subtotal, $descuento, $base, $iva, $total);
-            }
 
             $this->ok(PedidoDAO::toArray(PedidoDAO::getById($id)));
         }
@@ -361,7 +350,7 @@ class ApiController
             );
 
             // validar pedido
-            if ($pedido_id <= 0 || !PedidoDAO::getById($pedido_id)) {
+            if ($pedido_id <= 0) {
                 $this->error('Pedido no encontrado.', 404);
             }
 
@@ -380,26 +369,20 @@ class ApiController
             $precio = (float) $producto->getPrecio();
             $iva = (float) $producto->getIvaPorcentaje();
 
-            // insertar producto
-            $linea_id = PedidoDAO::insertDetalle([
-                'pedido_id' => $pedido_id,
-                'producto_id' => $producto_id,
-                'oferta_id' => null,
-                'nombre_producto' => $producto->getNombre(),
-                'precio_unitario' => $precio,
-                'cantidad' => $cantidad,
-                'descuento' => 0,
-                'subtotal' => $precio * $cantidad,
-                'iva_porcentaje' => $iva
-            ]);
+            $resultado = $this->cambiarDetalle($pedido_id, function (mysqli $conexion) use ($pedido_id, $producto_id, $producto, $precio, $cantidad, $iva) {
+                $id = PedidoDAO::insertDetalle([
+                    'pedido_id' => $pedido_id,
+                    'producto_id' => $producto_id,
+                    'nombre_producto' => $producto->getNombre(),
+                    'precio_unitario' => $precio,
+                    'cantidad' => $cantidad,
+                    'subtotal' => $precio * $cantidad,
+                    'iva_porcentaje' => $iva,
+                ], $conexion);
 
-            // recalcular pedido
-            $totales = PedidoDAO::recalcular($pedido_id);
-
-            $this->ok([
-                'id' => $linea_id,
-                'totales' => $totales
-            ], 201);
+                return ['id' => $id];
+            });
+            $this->ok($resultado, 201);
         }
 
 
@@ -413,72 +396,10 @@ class ApiController
             }
 
             $datos = $this->body();
-
-            $cantidad = filter_var(
-                $datos['cantidad'] ?? $linea->getCantidad(),
-                FILTER_VALIDATE_INT
-            );
-
-            $precio = filter_var(
-                $datos['precio_unitario'] ?? $linea->getPrecioUnitario(),
-                FILTER_VALIDATE_FLOAT
-            );
-
-            $descuentoAnterior = max(0, round(
-                ($linea->getPrecioUnitario() * $linea->getCantidad())
-                - $linea->getSubtotal(),
-                2
-            ));
-
-            $descuento = filter_var(
-                $datos['descuento'] ?? $descuentoAnterior,
-                FILTER_VALIDATE_FLOAT
-            );
-
-            // validar cantidad
-            if ($cantidad === false || $cantidad < 1 || $cantidad > 99) {
-                $this->error('Cantidad no válida.', 422);
-            }
-
-            // validar precio
-            if ($precio === false || !is_finite($precio) || $precio < 0) {
-                $this->error('Precio no válido.', 422);
-            }
-
-            // validar descuento
-            if ($descuento === false || !is_finite($descuento) || $descuento < 0) {
-                $this->error('Descuento no válido.', 422);
-            }
-
-            $precio = round($precio, 2);
-            $descuento = round($descuento, 2);
-            $importe = round($precio * $cantidad, 2);
-
-            if ($importe > 99999999.99) {
-                $this->error('Importe demasiado elevado.', 422);
-            }
-
-            if ($descuento > $importe) {
-                $this->error('El descuento supera el importe del producto.', 422);
-            }
-
-            $iva = (float) $linea->getIvaPorcentaje();
-            $subtotal = round($importe - $descuento, 2);
-
-            // actualizar linea
-            PedidoDAO::updateDetalle(
-                $id,
-                $cantidad,
-                $precio,
-                $descuento,
-                $subtotal,
-                $iva
-            );
-
-            // recalcular pedido
-            $totales = PedidoDAO::recalcular($linea->getPedidoId());
-
-            $this->ok(['totales' => $totales]);
+            $this->ok($this->cambiarDetalle((int) $linea->getPedidoId(), function (mysqli $conexion) use ($id, $datos) {
+                $this->guardarLinea($id, $datos, $conexion);
+                return [];
+            }));
         }
 
 
@@ -490,11 +411,10 @@ class ApiController
                 $this->error('Línea de pedido no encontrada.', 404);
             }
 
-            $pedido_id = $linea->getPedidoId();
-            PedidoDAO::deleteDetalle($id);
-            $totales = PedidoDAO::recalcular($pedido_id);
-
-            $this->ok(['totales' => $totales]);
+            $this->ok($this->cambiarDetalle((int) $linea->getPedidoId(), function (mysqli $conexion) use ($id) {
+                PedidoDAO::deleteDetalle($id, $conexion);
+                return [];
+            }));
         }
 
         $this->error('Método no permitido.', 405);
@@ -511,11 +431,66 @@ class ApiController
 
         $id = $this->id();
 
-        if ($id <= 0 || !PedidoDAO::getById($id)) {
+        if ($id <= 0) {
             $this->error('Pedido no encontrado.', 404);
         }
 
-        $this->ok(PedidoDAO::recalcular($id));
+        $this->ok($this->cambiarDetalle($id)['totales']);
+    }
+
+    private function cambiarDetalle(int $pedidoId, ?callable $cambio = null): array
+    {
+        try {
+            return PedidoDAO::cambiarDetalle($pedidoId, $cambio);
+        } catch (DomainException $error) {
+            $this->error($error->getMessage(), $error->getCode());
+        } catch (Throwable $error) {
+            error_log($error->getMessage());
+            $this->error('No se pudo guardar el cambio del pedido.', 500);
+        }
+    }
+
+    private function guardarLinea(int $id, array $datos, mysqli $conexion): void
+    {
+        $linea = PedidoDAO::getDetalleById($id, $conexion);
+        if (!$linea) {
+            throw new DomainException('Línea de pedido no encontrada.', 404);
+        }
+
+        $cantidad = filter_var($datos['cantidad'] ?? $linea->getCantidad(), FILTER_VALIDATE_INT);
+        $precio = filter_var($datos['precio_unitario'] ?? $linea->getPrecioUnitario(), FILTER_VALIDATE_FLOAT);
+        $descuento = filter_var($datos['descuento'] ?? $linea->getDescuento(), FILTER_VALIDATE_FLOAT);
+
+        if ($cantidad === false || $cantidad < 1 || $cantidad > 99) {
+            throw new DomainException('Cantidad no válida.', 422);
+        }
+        if ($precio === false || !is_finite($precio) || $precio < 0) {
+            throw new DomainException('Precio no válido.', 422);
+        }
+        if ($descuento === false || !is_finite($descuento) || $descuento < 0) {
+            throw new DomainException('Descuento no válido.', 422);
+        }
+
+        $precio = round($precio, 2);
+        $descuento = round($descuento, 2);
+        $importe = round($precio * $cantidad, 2);
+
+        if ($importe > 99999999.99) {
+            throw new DomainException('Importe demasiado elevado.', 422);
+        }
+        if ($descuento > $importe) {
+            throw new DomainException('El descuento supera el importe del producto.', 422);
+        }
+
+        PedidoDAO::updateDetalle(
+            $id,
+            $cantidad,
+            $precio,
+            $descuento,
+            round($importe - $descuento, 2),
+            $linea->getIvaPorcentaje(),
+            $conexion
+        );
     }
 
     public function usuarios()
@@ -584,11 +559,23 @@ class ApiController
 
     private function detalleJson($pedido_id): array
     {
+        $pedido = PedidoDAO::getById($pedido_id);
+        if (!$pedido) {
+            $this->error('Pedido no encontrado.', 404);
+        }
+
         $lineas = PedidoDAO::getDetalleCompleto($pedido_id);
+        $importes = PedidoDAO::importesLineas(array_column($lineas, 'linea'), [
+            'subtotal' => $pedido->getSubtotal(),
+            'total' => $pedido->getTotal(),
+        ]);
         $datos = [];
 
-        foreach ($lineas as $fila) {
+        foreach ($lineas as $i => $fila) {
             $linea = $fila['linea'];
+            $precio = $importes[$i]['precio_unitario_con_extras'];
+            $neto = $importes[$i]['total_linea'];
+            $cantidad = $importes[$i]['cantidad'];
 
             $datos[] = [
                 'id' => (int) $linea->getId(),
@@ -596,10 +583,10 @@ class ApiController
                 'producto_id' => $linea->getProductoId() !== null ? (int) $linea->getProductoId() : null,
                 'oferta_id' => $linea->getOfertaId() !== null ? (int) $linea->getOfertaId() : null,
                 'nombre_producto' => $linea->getNombreProducto(),
-                'precio_unitario' => (float) $linea->getPrecioUnitario(),
-                'cantidad' => (int) $linea->getCantidad(),
-                'descuento' => (float) $linea->getDescuento(),
-                'subtotal' => (float) $linea->getSubtotal(),
+                'precio_unitario' => $precio,
+                'cantidad' => $cantidad,
+                'descuento' => round($precio * $cantidad - $neto, 2),
+                'subtotal' => $neto,
                 'iva_porcentaje' => (float) $linea->getIvaPorcentaje(),
                 'mods' => $fila['mods'],
             ];

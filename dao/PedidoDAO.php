@@ -144,27 +144,26 @@ class PedidoDAO
         return $filas >= 0;
     }
 
-    public static function updateTotales($id, $subtotal, $descuento, $base_imponible, $iva, $total)
+    private static function updateTotales(int $id, array $totales, mysqli $conexion): void
     {
-        $conexion = DataBase::connect();
         $consulta = $conexion->prepare(
             "UPDATE pedidos SET subtotal = ?, descuento = ?, base_imponible = ?, iva = ?, total = ? WHERE id = ?"
         );
 
-        $subtotal = (float) $subtotal;
-        $descuento = (float) $descuento;
-        $base_imponible = (float) $base_imponible;
-        $iva = (float) $iva;
-        $total = (float) $total;
-        $id = (int) $id;
-
-        $consulta->bind_param('dddddi', $subtotal, $descuento, $base_imponible, $iva, $total, $id);
-        $consulta->execute();
-        $filas = $consulta->affected_rows;
-
+        $consulta->bind_param(
+            'dddddi',
+            $totales['subtotal'],
+            $totales['descuento'],
+            $totales['base_imponible'],
+            $totales['iva'],
+            $totales['total'],
+            $id
+        );
+        $guardado = $consulta->execute();
         $consulta->close();
-        $conexion->close();
-        return $filas >= 0;
+        if (!$guardado) {
+            throw new RuntimeException('No se pudieron guardar los totales.');
+        }
     }
 
     public static function getAll(array $filtros = [])
@@ -247,9 +246,10 @@ class PedidoDAO
         return $pedidos;
     }
 
-    public static function getDetalle($pedido_id)
+    public static function getDetalle($pedido_id, ?mysqli $conexion = null)
     {
-        $conexion = DataBase::connect();
+        $conexionPropia = $conexion === null;
+        $conexion = $conexion ?? DataBase::connect();
         $consulta = $conexion->prepare("SELECT * FROM pedido_detalle WHERE pedido_id = ? ORDER BY id");
         $consulta->bind_param('i', $pedido_id);
         $consulta->execute();
@@ -261,13 +261,16 @@ class PedidoDAO
         }
 
         $consulta->close();
-        $conexion->close();
+        if ($conexionPropia) {
+            $conexion->close();
+        }
         return $lineas;
     }
 
-    public static function getDetalleById($id)
+    public static function getDetalleById($id, ?mysqli $conexion = null)
     {
-        $conexion = DataBase::connect();
+        $conexionPropia = $conexion === null;
+        $conexion = $conexion ?? DataBase::connect();
         $consulta = $conexion->prepare("SELECT * FROM pedido_detalle WHERE id = ? LIMIT 1");
         $consulta->bind_param('i', $id);
         $consulta->execute();
@@ -275,7 +278,9 @@ class PedidoDAO
         $linea = $resultado->fetch_object('PedidoDetalle');
 
         $consulta->close();
-        $conexion->close();
+        if ($conexionPropia) {
+            $conexion->close();
+        }
         return $linea ?: null;
     }
 
@@ -297,9 +302,8 @@ class PedidoDAO
         return $resultado;
     }
 
-    public static function insertDetalle(array $datos)
+    public static function insertDetalle(array $datos, mysqli $conexion): int
     {
-        $conexion = DataBase::connect();
         $consulta = $conexion->prepare(
             "INSERT INTO pedido_detalle
              (pedido_id, producto_id, oferta_id, nombre_producto, precio_unitario, cantidad, descuento, subtotal, iva_porcentaje)
@@ -329,17 +333,18 @@ class PedidoDAO
             $iva
         );
 
-        $consulta->execute();
-        $id = $consulta->insert_id;
+        $guardado = $consulta->execute();
+        $id = (int) $consulta->insert_id;
 
         $consulta->close();
-        $conexion->close();
+        if (!$guardado) {
+            throw new RuntimeException('No se pudo añadir la línea.');
+        }
         return $id;
     }
 
-    public static function updateDetalle($id, $cantidad, $precio_unitario, $descuento, $subtotal, $iva_porcentaje)
+    public static function updateDetalle($id, $cantidad, $precio_unitario, $descuento, $subtotal, $iva_porcentaje, mysqli $conexion): void
     {
-        $conexion = DataBase::connect();
         $consulta = $conexion->prepare(
             "UPDATE pedido_detalle
              SET cantidad = ?, precio_unitario = ?, descuento = ?, subtotal = ?, iva_porcentaje = ?
@@ -354,25 +359,27 @@ class PedidoDAO
         $id = (int) $id;
 
         $consulta->bind_param('iddddi', $cantidad, $precio, $descuento, $subtotal, $iva, $id);
-        $consulta->execute();
-        $filas = $consulta->affected_rows;
-
+        $guardado = $consulta->execute();
         $consulta->close();
-        $conexion->close();
-        return $filas >= 0;
+        if (!$guardado) {
+            throw new RuntimeException('No se pudo guardar la línea.');
+        }
     }
 
-    public static function deleteDetalle($id)
+    public static function deleteDetalle($id, mysqli $conexion): void
     {
-        $conexion = DataBase::connect();
         $consulta = $conexion->prepare("DELETE FROM pedido_detalle WHERE id = ?");
         $consulta->bind_param('i', $id);
-        $consulta->execute();
+        $borrado = $consulta->execute();
         $filas = $consulta->affected_rows;
 
         $consulta->close();
-        $conexion->close();
-        return $filas > 0;
+        if (!$borrado) {
+            throw new RuntimeException('No se pudo quitar la línea.');
+        }
+        if ($filas !== 1) {
+            throw new DomainException('Línea de pedido no encontrada.', 404);
+        }
     }
 
     public static function getIngredientesDetalle($pedido_detalle_id)
@@ -491,19 +498,13 @@ class PedidoDAO
             $descuentoCodigo = (float) $resultadoCodigo['descuento'];
         }
 
-        $total = max(0, $totales['total'] - $descuentoCodigo);
-        $factor = $totales['total'] > 0 ? ($total / $totales['total']) : 1;
-
-        $baseImponible = 0.0;
-        $ivaTotal = 0.0;
-
-        foreach ($items as $item) {
-            $baseImponible += (float) $item['base_linea'] * $factor;
-            $ivaTotal += (float) $item['iva_linea'] * $factor;
-        }
-
+        $items = CarritoDAO::repartirDescuento($items, $descuentoCodigo);
+        $totales = CarritoDAO::totales($items);
         $subtotal = $totales['subtotal'];
-        $descuento = $totales['descuento'] + $descuentoCodigo;
+        $descuento = $totales['descuento'];
+        $baseImponible = $totales['base_imponible'];
+        $ivaTotal = $totales['iva'];
+        $total = $totales['total'];
 
         $metodoPago = (string) ($datos['metodo_pago'] ?? 'simulado');
         $metodosValidos = ['simulado', 'tarjeta', 'efectivo', 'paypal', 'transferencia'];
@@ -567,7 +568,7 @@ class PedidoDAO
                 $nombre = (string) $item['nombre_producto'];
                 $precio = (float) $item['precio_unitario_con_extras'];
                 $cantidad = (int) $item['cantidad'];
-                $subLinea = round((float) $item['total_linea'] * $factor, 2);
+                $subLinea = round((float) $item['total_linea'], 2);
                 $descLinea = round(($precio * $cantidad) - $subLinea, 2);
                 $ivaLinea = (float) $item['iva_porcentaje'];
 
@@ -638,62 +639,103 @@ class PedidoDAO
         return $pedido_id;
     }
 
-    /**
-     * Recalcula los totales de un pedido a partir de sus líneas.
-     */
-    public static function recalcular($pedido_id): array
+    public static function cambiarDetalle(int $pedidoId, ?callable $cambio = null): array
     {
-        $lineas = self::getDetalle($pedido_id);
+        $conexion = DataBase::connect();
+        try {
+            if (!$conexion->begin_transaction()) {
+                throw new RuntimeException('No se pudo iniciar el cambio del pedido.');
+            }
 
-        $subtotal = 0.0;
-        $descuento = 0.0;
-        $base = 0.0;
-        $iva = 0.0;
-        $total = 0.0;
+            $consulta = $conexion->prepare("SELECT subtotal, total FROM pedidos WHERE id = ? FOR UPDATE");
+            $consulta->bind_param('i', $pedidoId);
+            if (!$consulta->execute()) {
+                throw new RuntimeException('No se pudo consultar el pedido.');
+            }
+            $pedido = $consulta->get_result()->fetch_assoc();
+            $consulta->close();
+            if (!$pedido) {
+                throw new DomainException('Pedido no encontrado.', 404);
+            }
 
+            $totales = self::calcularDetalle($pedidoId, $conexion, $pedido);
+            $resultado = [];
+            if ($cambio !== null) {
+                $resultado = $cambio($conexion);
+                $totales = self::calcularDetalle($pedidoId, $conexion);
+            }
+            self::updateTotales($pedidoId, $totales, $conexion);
+
+            if (!$conexion->commit()) {
+                throw new RuntimeException('No se pudo guardar el cambio del pedido.');
+            }
+            return $resultado + ['totales' => $totales];
+        } catch (Throwable $error) {
+            $conexion->rollback();
+            throw $error;
+        } finally {
+            $conexion->close();
+        }
+    }
+
+    public static function importesLineas(array $lineas, ?array $pedido = null): array
+    {
+        $items = [];
         foreach ($lineas as $linea) {
-            $precio = (float) $linea->getPrecioUnitario();
             $cantidad = (int) $linea->getCantidad();
-            // recuperar descuento aplicado
-            $descLinea = max(0, round(($precio * $cantidad) - (float) $linea->getSubtotal(), 2));
-            $ivaLinea = (float) $linea->getIvaPorcentaje();
+            $precio = (float) $linea->getPrecioUnitario();
+            $neto = (float) $linea->getSubtotal();
 
-            $totalLinea = max(0, ($precio * $cantidad) - $descLinea);
-            $baseLinea = $totalLinea / (1 + ($ivaLinea / 100));
+            // precios históricos
+            if ($cantidad > 0 && $neto > round($precio * $cantidad, 2)) {
+                $brutoCentimos = (int) round(($neto + (float) $linea->getDescuento()) * 100);
+                $precio = ceil($brutoCentimos / $cantidad) / 100;
+            }
 
-            self::updateDetalle(
-                $linea->getId(),
-                $cantidad,
-                $precio,
-                $descLinea,
-                $totalLinea,
-                $ivaLinea
-            );
-
-            $subtotal += $precio * $cantidad;
-            $descuento += $descLinea;
-            $total += $totalLinea;
-            $base += $baseLinea;
-            $iva += $totalLinea - $baseLinea;
+            $items[] = [
+                'precio_unitario_con_extras' => $precio,
+                'cantidad' => $cantidad,
+                'iva_porcentaje' => (float) $linea->getIvaPorcentaje(),
+                'total_linea' => $neto,
+            ];
         }
 
-        $totales = [
-            'subtotal' => round($subtotal, 2),
-            'descuento' => round($descuento, 2),
-            'base_imponible' => round($base, 2),
-            'iva' => round($iva, 2),
-            'total' => round($total, 2),
-        ];
+        $totales = CarritoDAO::totales($items);
+        // descuentos históricos
+        if ($pedido !== null && (float) $pedido['subtotal'] === $totales['subtotal']
+            && (float) $pedido['total'] < $totales['total']) {
+            $items = CarritoDAO::repartirDescuento($items, $totales['total'] - (float) $pedido['total']);
+        }
 
-        self::updateTotales(
-            $pedido_id,
-            $totales['subtotal'],
-            $totales['descuento'],
-            $totales['base_imponible'],
-            $totales['iva'],
-            $totales['total']
-        );
+        return $items;
+    }
 
-        return $totales;
+    private static function calcularDetalle(int $pedidoId, mysqli $conexion, ?array $pedido = null): array
+    {
+        $lineas = self::getDetalle($pedidoId, $conexion);
+        $items = self::importesLineas($lineas, $pedido);
+
+        foreach ($items as $i => $item) {
+            $linea = $lineas[$i];
+            $precio = $item['precio_unitario_con_extras'];
+            $cantidad = $item['cantidad'];
+            $neto = (float) $item['total_linea'];
+            $descuento = round($precio * $cantidad - $neto, 2);
+
+            if ($precio !== (float) $linea->getPrecioUnitario() || $neto !== (float) $linea->getSubtotal()
+                || $descuento !== (float) $linea->getDescuento()) {
+                self::updateDetalle(
+                    $linea->getId(),
+                    $cantidad,
+                    $precio,
+                    $descuento,
+                    $neto,
+                    $item['iva_porcentaje'],
+                    $conexion
+                );
+            }
+        }
+
+        return CarritoDAO::totales($items);
     }
 }

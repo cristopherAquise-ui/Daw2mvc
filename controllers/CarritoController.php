@@ -62,12 +62,10 @@ class CarritoController
             return $resultado;
         }
 
-        $total = max(0, (float) $totales['total'] - $resultado['descuento']);
-        $factor = (float) $totales['total'] > 0 ? ($total / (float) $totales['total']) : 1;
-
-        $resultado['total'] = $total;
-        $resultado['base'] = (float) $totales['base_imponible'] * $factor;
-        $resultado['iva'] = (float) $totales['iva'] * $factor;
+        $conCupon = CarritoDAO::totales(CarritoDAO::repartirDescuento($items, $resultado['descuento']));
+        $resultado['total'] = $conCupon['total'];
+        $resultado['base'] = $conCupon['base_imponible'];
+        $resultado['iva'] = $conCupon['iva'];
 
         return $resultado;
     }
