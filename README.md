@@ -4,13 +4,16 @@ Proyecto web de restaurante para el módulo **Desarrollo de Aplicaciones Web (DA
 Implementa una tienda de comida con carta, ofertas, carrito, checkout, historial de
 pedidos y un panel de administración con API asíncrona.
 
+- [Web publicada en Alwaysdata](https://starbites.alwaysdata.net/)
+- [Memoria del proyecto](Memoria.docx)
+
 ## Tecnologías
 
 - PHP 8.0 (MVC y programación orientada a objetos)
 - MySQL / MariaDB
 - HTML5, CSS3 y Bootstrap 5
 - JavaScript (DOM, clases, `fetch`, `localStorage` y `sessionStorage`)
-- Docker para la base de datos local (opcional)
+- Docker Compose para MySQL en local
 
 ## Puesta en marcha
 
@@ -61,8 +64,8 @@ pedidos y un panel de administración con API asíncrona.
 - Sube `index.php`, `.htaccess`, las carpetas `controllers/`, `dao/`,
   `helpers/`, `modelos/`, `views/`, `public/` y los dos archivos PHP
   versionados de `config/`. Importa los SQL desde la herramienta de MySQL y
-  conserva los volcados, `.git`, `AGENTS.md` y la configuración privada fuera
-  del directorio web.
+  conserva los volcados, `.git`, `AGENTS.md`, `Memoria.docx` y la configuración
+  privada fuera del directorio web.
 - Publica por HTTPS. En Apache, `.htaccess` requiere `mod_rewrite` y permiso
   `AllowOverride FileInfo`. Antes de abrir el dominio al público, comprueba
   que la portada y sus recursos cargan, y que
@@ -96,17 +99,17 @@ modelos/      Entidades (Producto, Oferta y subclases, Pedido, Usuario...)
 helpers/      Funciones de formato y utilidades de base de datos
 views/        Vistas PHP
 public/css/   estilos.css (diseño original), nuevas-vistas.css, admin.css, responsive.css
-public/js/    api.js (cliente HTTP) y admin.js (panel)
+public/js/    api.js (API y Storage), admin.js (panel), vistas-admin.js (pestañas)
 sql/          Esquema y datos de ejemplo
 ```
 
 ## Características
 
 - Carta con categorías, productos, ingredientes base y extras.
-- Ofertas polimórficas: descuento, 2x1, combo y código promocional.
+- Cupones porcentuales y 2×1 por pares del mismo producto.
 - Carrito persistente por sesión, con ingredientes incluidos/quitados/añadidos.
-- Checkout transaccional con cálculo de base imponible, IVA y total.
+- Compra simulada con guardado transaccional y cálculo de la base imponible, el IVA y el total.
 - Historial y detalle de pedidos por usuario.
 - Registro, login, cierre de sesión y edición de datos.
-- Panel admin con pestañas, filtros, ordenación y CRUD mediante API JSON.
-- Diseño responsive, incluido el entorno móvil de 430 px.
+- Panel de administración con pestañas, filtros, ordenación y gestión de catálogo, pedidos y usuarios mediante API JSON.
+- Diseño responsive con comprobación en móvil a 430 × 932 px.
