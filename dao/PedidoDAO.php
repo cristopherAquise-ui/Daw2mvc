@@ -543,7 +543,9 @@ class PedidoDAO
                 $notas
             );
 
-            $stmt->execute();
+            if (!$stmt->execute()) {
+                throw new RuntimeException('No se pudo guardar el pedido.');
+            }
             $pedido_id = (int) $conexion->insert_id;
             $stmt->close();
 
@@ -582,7 +584,9 @@ class PedidoDAO
                     $ivaLinea
                 );
 
-                $stmtLinea->execute();
+                if (!$stmtLinea->execute()) {
+                    throw new RuntimeException('No se pudo guardar una línea del pedido.');
+                }
                 $detalle_id = (int) $conexion->insert_id;
 
                 $mods = array_merge(
@@ -606,14 +610,19 @@ class PedidoDAO
                     $ingCan = (float) ($ing['cantidad'] ?? 1);
 
                     $stmtIng->bind_param('iisdds', $detalle_id, $ingId, $ingNom, $ingPre, $ingCan, $accion);
-                    $stmtIng->execute();
+                    if (!$stmtIng->execute()) {
+                        throw new RuntimeException('No se pudo guardar un ingrediente del pedido.');
+                    }
                 }
             }
 
             $stmtLinea->close();
             $stmtIng->close();
 
-            $conexion->commit();
+            CarritoDAO::marcarConvertido($carrito_id, $conexion);
+            if (!$conexion->commit()) {
+                throw new RuntimeException('No se pudo confirmar el pedido.');
+            }
         } catch (Throwable $e) {
             $conexion->rollback();
             $conexion->close();
@@ -621,8 +630,6 @@ class PedidoDAO
         }
 
         $conexion->close();
-        CarritoDAO::marcarConvertido($carrito_id);
-
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }

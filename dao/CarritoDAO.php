@@ -58,6 +58,15 @@ class CarritoDAO
 
         $consulta->close();
 
+        // liberar carritos antiguos
+        $cerrado = $conexion->prepare(
+            "UPDATE carrito SET sesion_id = CONCAT('cerrado:', id)
+             WHERE sesion_id = ? AND estado IN ('convertido', 'abandonado')"
+        );
+        $cerrado->bind_param('s', $sesion_id);
+        $cerrado->execute();
+        $cerrado->close();
+
         $insert = $conexion->prepare("INSERT INTO carrito (usuario_id, sesion_id, estado) VALUES (?, ?, 'activo')");
         $insert->bind_param('is', $usuario_id, $sesion_id);
         $insert->execute();
@@ -494,14 +503,19 @@ class CarritoDAO
         $conexion->close();
     }
 
-    public static function marcarConvertido($carrito_id)
+    public static function marcarConvertido(int $carrito_id, mysqli $conexion): void
     {
-        $conexion = DataBase::connect();
-        $consulta = $conexion->prepare("UPDATE carrito SET estado = 'convertido' WHERE id = ?");
+        $consulta = $conexion->prepare(
+            "UPDATE carrito SET estado = 'convertido', sesion_id = CONCAT('cerrado:', id)
+             WHERE id = ? AND estado = 'activo'"
+        );
         $consulta->bind_param('i', $carrito_id);
-        $consulta->execute();
+        $convertido = $consulta->execute() && $consulta->affected_rows === 1;
         $consulta->close();
-        $conexion->close();
+
+        if (!$convertido) {
+            throw new RuntimeException('No se pudo cerrar el carrito.');
+        }
     }
 
     /**
